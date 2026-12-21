@@ -29,7 +29,7 @@ services:
     environment:
       DATABASE_URL: ecto://postgres:postgres@db/ecohabits
       PHX_HOST: localhost
-      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-apenas-para-uso-local-nao-use-este-valor-em-um-servidor-publico}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-valor-somente-para-uso-local-nao-use-em-um-servidor-publico-gere-outro-com-mix-phx-gen-secret}
     ports:
       - "127.0.0.1:4005:4000"
     depends_on:
