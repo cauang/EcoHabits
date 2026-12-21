@@ -6,6 +6,8 @@ Aplicação web para criar hábitos sustentáveis, registrar um check-in por dia
 
 Há também um aplicativo móvel complementar: [EcoHabitsMobile](https://github.com/cauang/EcoHabitsMobile).
 
+![Dashboard com pontos, sequência de dias e gráficos semanais (dados fictícios)](docs/dashboard.jpg)
+
 ## Funcionalidades
 
 - **Conta:** cadastro e login com e-mail e senha, edição de nome e bio, troca de e-mail e senha com reautenticação.
