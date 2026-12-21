@@ -22,7 +22,11 @@ config :ecohabits, :scopes,
 
 config :ecohabits,
   ecto_repos: [Ecohabits.Repo],
-  generators: [timestamp_type: :utc_datetime]
+  generators: [timestamp_type: :utc_datetime],
+  # Diferença entre o horário dos usuários e UTC. Ver Ecohabits.Calendario.
+  utc_offset_horas: -3
+
+config :ecohabits, EcohabitsWeb.Gettext, default_locale: "pt_BR"
 
 # Configures the endpoint
 config :ecohabits, EcohabitsWeb.Endpoint,

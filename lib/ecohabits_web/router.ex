@@ -13,10 +13,6 @@ defmodule EcohabitsWeb.Router do
     plug :fetch_current_scope_for_user
   end
 
-  pipeline :api do
-    plug :accepts, ["json"]
-  end
-
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:ecohabits, :dev_routes) do
     # If you want to use the LiveDashboard in production, you should put
@@ -60,11 +56,11 @@ defmodule EcohabitsWeb.Router do
   scope "/", EcohabitsWeb do
     pipe_through [:browser]
 
+    get "/", PageController, :home
+
     live_session :current_user,
       on_mount: [{EcohabitsWeb.UserAuth, :mount_current_scope}],
       layout: false do
-
-      live "/", UserLive.Login, :new
       live "/users/register", UserLive.Registration, :new
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new

@@ -1,4 +1,7 @@
 defmodule EcohabitsWeb.UserAuth do
+  @moduledoc """
+  Sessão e autenticação: plugs para as rotas e `on_mount` para as LiveViews.
+  """
   use EcohabitsWeb, :verified_routes
 
   import Plug.Conn
@@ -223,7 +226,7 @@ defmodule EcohabitsWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You must log in to access this page.")
+        |> Phoenix.LiveView.put_flash(:error, "Entre na sua conta para acessar esta página.")
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
 
       {:halt, socket}
@@ -238,7 +241,7 @@ defmodule EcohabitsWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You must re-authenticate to access this page.")
+        |> Phoenix.LiveView.put_flash(:error, "Entre novamente para acessar esta página.")
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
 
       {:halt, socket}
@@ -280,7 +283,7 @@ defmodule EcohabitsWeb.UserAuth do
       conn
     else
       conn
-      |> put_flash(:error, "You must log in to access this page.")
+      |> put_flash(:error, "Entre na sua conta para acessar esta página.")
       |> maybe_store_return_to()
       |> redirect(to: ~p"/users/log-in")
       |> halt()

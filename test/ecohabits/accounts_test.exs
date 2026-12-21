@@ -27,6 +27,12 @@ defmodule Ecohabits.AccountsTest do
       refute Accounts.get_user_by_email_and_password(user.email, "invalid")
     end
 
+    test "never accepts a stored value that is not a hash as the password" do
+      user = user_fixture()
+      {1, nil} = Repo.update_all(User, set: [hashed_password: "senha em texto puro"])
+      refute Accounts.get_user_by_email_and_password(user.email, "senha em texto puro")
+    end
+
     test "returns the user if the email and password are valid" do
       %{id: id} = user = user_fixture() |> set_password()
 
@@ -58,7 +64,7 @@ defmodule Ecohabits.AccountsTest do
     test "validates email when given" do
       {:error, changeset} = Accounts.register_user(%{email: "not valid"})
 
-      assert %{email: ["must have the @ sign and no spaces"]} = errors_on(changeset)
+      assert %{email: ["formato de e-mail inválido"]} = errors_on(changeset)
     end
 
     test "validates maximum values for email for security" do
@@ -77,13 +83,36 @@ defmodule Ecohabits.AccountsTest do
       assert "has already been taken" in errors_on(changeset).email
     end
 
-    test "registers users without password" do
+    test "requires name and password" do
+      {:error, changeset} = Accounts.register_user(%{email: unique_user_email()})
+      assert %{name: ["can't be blank"], password: ["can't be blank"]} = errors_on(changeset)
+    end
+
+    test "requires the confirmation to match when given" do
+      attrs = valid_user_attributes(password_confirmation: "outra senha qualquer")
+      {:error, changeset} = Accounts.register_user(attrs)
+      assert "as senhas não são iguais" in errors_on(changeset).password_confirmation
+    end
+
+    test "stores only the password hash and leaves the user unconfirmed" do
       email = unique_user_email()
       {:ok, user} = Accounts.register_user(valid_user_attributes(email: email))
       assert user.email == email
-      assert is_nil(user.hashed_password)
-      assert is_nil(user.confirmed_at)
+      assert "$pbkdf2" <> _ = user.hashed_password
       assert is_nil(user.password)
+      assert is_nil(user.confirmed_at)
+    end
+  end
+
+  describe "update_user_profile/2" do
+    test "updates name and bio but ignores the email" do
+      user = user_fixture()
+      attrs = %{name: "Novo Nome", bio: "Olá", email: unique_user_email()}
+
+      assert {:ok, updated} = Accounts.update_user_profile(user, attrs)
+      assert updated.name == "Novo Nome"
+      assert updated.bio == "Olá"
+      assert updated.email == user.email
     end
   end
 
@@ -216,7 +245,7 @@ defmodule Ecohabits.AccountsTest do
 
       assert %{
                password: ["should be at least 12 character(s)"],
-               password_confirmation: ["does not match password"]
+               password_confirmation: ["as senhas não são iguais"]
              } = errors_on(changeset)
     end
 
@@ -330,8 +359,8 @@ defmodule Ecohabits.AccountsTest do
   end
 
   describe "login_user_by_magic_link/1" do
-    test "confirms user and expires tokens" do
-      user = unconfirmed_user_fixture()
+    test "confirms passwordless user and expires tokens" do
+      user = passwordless_user_fixture()
       refute user.confirmed_at
       {encoded_token, hashed_token} = generate_user_magic_link_token(user)
 
@@ -350,14 +379,18 @@ defmodule Ecohabits.AccountsTest do
       assert {:error, :not_found} = Accounts.login_user_by_magic_link(encoded_token)
     end
 
-    test "raises when unconfirmed user has password set" do
+    test "confirms but does not log in an unconfirmed user with a password" do
       user = unconfirmed_user_fixture()
-      {1, nil} = Repo.update_all(User, set: [hashed_password: "hashed"])
-      {encoded_token, _hashed_token} = generate_user_magic_link_token(user)
+      {encoded_token, hashed_token} = generate_user_magic_link_token(user)
 
-      assert_raise RuntimeError, ~r/magic link log in is not allowed/, fn ->
-        Accounts.login_user_by_magic_link(encoded_token)
-      end
+      assert {:password_required, {user, [%{token: ^hashed_token}]}} =
+               Accounts.login_user_by_magic_link(encoded_token)
+
+      assert user.confirmed_at
+    end
+
+    test "returns an error for a malformed token" do
+      assert {:error, :not_found} = Accounts.login_user_by_magic_link("não é base64")
     end
   end
 

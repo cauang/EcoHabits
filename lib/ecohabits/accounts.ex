@@ -105,8 +105,8 @@ defmodule Ecohabits.Accounts do
     User.email_changeset(user, attrs, opts)
   end
 
-  def change_user_profile(user, attrs \\ %{}, opts \\ []) do
-    User.profile_changeset(user, attrs, opts)
+  def change_user_profile(user, attrs \\ %{}) do
+    User.profile_changeset(user, attrs)
   end
 
   def update_user_profile(user, attrs) do
@@ -196,12 +196,7 @@ defmodule Ecohabits.Accounts do
   Gets the user with the given magic link token.
   """
   def get_user_by_magic_link_token(token) do
-    with {:ok, query} <- UserToken.verify_magic_link_token_query(token),
-         {user, _token} <- Repo.one(query) do
-      user
-    else
-      _ -> nil
-    end
+    with {user, _token} <- get_user_and_magic_link_token(token), do: user
   end
 
   @doc """
@@ -217,29 +212,21 @@ defmodule Ecohabits.Accounts do
      including session ones - are expired. In theory, no other tokens
      exist but we delete all of them for best security practices.
 
-  3. The user has not confirmed their email but a password is set.
-     This cannot happen in the default implementation but may be the
-     source of security pitfalls. See the "Mixing magic link and password registration" section of
-     `mix help phx.gen.auth`.
+  3. The user has not confirmed their email but a password is set, which is
+     the case for everyone who signs up through the registration page. The
+     email gets confirmed and all tokens are expired, but the user is **not**
+     logged in: `{:password_required, {user, expired_tokens}}` is returned.
+     Whoever registered an address they do not own must not end up sharing an
+     account with the owner of that address. See the "Mixing magic link and
+     password registration" section of `mix help phx.gen.auth`.
   """
   def login_user_by_magic_link(token) do
-    {:ok, query} = UserToken.verify_magic_link_token_query(token)
-
-    case Repo.one(query) do
-      # Prevent session fixation attacks by disallowing magic links for unconfirmed users with password
-      {%User{confirmed_at: nil, hashed_password: hash}, _token} when not is_nil(hash) ->
-        raise """
-        magic link log in is not allowed for unconfirmed users with a password set!
-
-        This cannot happen with the default implementation, which indicates that you
-        might have adapted the code to a different use case. Please make sure to read the
-        "Mixing magic link and password registration" section of `mix help phx.gen.auth`.
-        """
+    case get_user_and_magic_link_token(token) do
+      {%User{confirmed_at: nil, hashed_password: hash} = user, _token} when not is_nil(hash) ->
+        with {:ok, result} <- confirm_user(user), do: {:password_required, result}
 
       {%User{confirmed_at: nil} = user, _token} ->
-        user
-        |> User.confirm_changeset()
-        |> update_user_and_delete_all_tokens()
+        confirm_user(user)
 
       {user, token} ->
         Repo.delete!(token)
@@ -248,6 +235,17 @@ defmodule Ecohabits.Accounts do
       nil ->
         {:error, :not_found}
     end
+  end
+
+  defp get_user_and_magic_link_token(token) do
+    case UserToken.verify_magic_link_token_query(token) do
+      {:ok, query} -> Repo.one(query)
+      :error -> nil
+    end
+  end
+
+  defp confirm_user(user) do
+    user |> User.confirm_changeset() |> update_user_and_delete_all_tokens()
   end
 
   @doc ~S"""

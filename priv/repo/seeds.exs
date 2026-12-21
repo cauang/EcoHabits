@@ -1,11 +1,5 @@
-# Script for populating the database. You can run it as:
+# Dados de referência. Pode ser executado várias vezes sem duplicar nada:
 #
 #     mix run priv/repo/seeds.exs
 #
-# Inside the script, you can read and write to any of your
-# repositories directly:
-#
-#     Ecohabits.Repo.insert!(%Ecohabits.SomeSchema{})
-#
-# We recommend using the bang functions (`insert!`, `update!`
-# and so on) as they will fail if something goes wrong.
+Ecohabits.Habitos.criar_categorias_padrao()

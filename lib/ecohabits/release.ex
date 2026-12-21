@@ -1,0 +1,39 @@
+defmodule Ecohabits.Release do
+  @moduledoc """
+  Tarefas de banco para rodar em produção, onde o Mix não está instalado.
+  """
+  @app :ecohabits
+
+  def migrate do
+    load_app()
+
+    for repo <- repos() do
+      {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :up, all: true))
+    end
+  end
+
+  @doc "Grava os dados de referência, como `priv/repo/seeds.exs`."
+  def seed do
+    load_app()
+
+    {:ok, _, _} =
+      Ecto.Migrator.with_repo(Ecohabits.Repo, fn _repo ->
+        Ecohabits.Habitos.criar_categorias_padrao()
+      end)
+  end
+
+  def rollback(repo, version) do
+    load_app()
+    {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :down, to: version))
+  end
+
+  defp repos do
+    Application.fetch_env!(@app, :ecto_repos)
+  end
+
+  defp load_app do
+    # Many platforms require SSL when connecting to the database
+    Application.ensure_all_started(:ssl)
+    Application.ensure_loaded(@app)
+  end
+end

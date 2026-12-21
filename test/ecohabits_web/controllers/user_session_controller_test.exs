@@ -18,13 +18,13 @@ defmodule EcohabitsWeb.UserSessionControllerTest do
         })
 
       assert get_session(conn, :user_token)
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/habitos"
 
       # Now do a logged in request and assert on the menu
-      conn = get(conn, ~p"/")
+      conn = get(conn, ~p"/habitos")
       response = html_response(conn, 200)
-      assert response =~ user.email
-      assert response =~ ~p"/users/settings"
+      assert response =~ user.name
+      assert response =~ ~p"/perfil"
       assert response =~ ~p"/users/log-out"
     end
 
@@ -41,7 +41,7 @@ defmodule EcohabitsWeb.UserSessionControllerTest do
         })
 
       assert conn.resp_cookies["_ecohabits_web_user_remember_me"]
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/habitos"
     end
 
     test "logs the user in with return to", %{conn: conn, user: user} do
@@ -58,7 +58,7 @@ defmodule EcohabitsWeb.UserSessionControllerTest do
         })
 
       assert redirected_to(conn) == "/foo/bar"
-      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Welcome back!"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Boas-vindas de volta!"
     end
 
     test "redirects to login page with invalid credentials", %{conn: conn, user: user} do
@@ -67,7 +67,7 @@ defmodule EcohabitsWeb.UserSessionControllerTest do
           "user" => %{"email" => user.email, "password" => "invalid_password"}
         })
 
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) == "Invalid email or password"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) == "E-mail ou senha inválidos"
       assert redirected_to(conn) == ~p"/users/log-in"
     end
   end
@@ -82,17 +82,36 @@ defmodule EcohabitsWeb.UserSessionControllerTest do
         })
 
       assert get_session(conn, :user_token)
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/habitos"
 
       # Now do a logged in request and assert on the menu
-      conn = get(conn, ~p"/")
+      conn = get(conn, ~p"/habitos")
       response = html_response(conn, 200)
-      assert response =~ user.email
-      assert response =~ ~p"/users/settings"
+      assert response =~ user.name
+      assert response =~ ~p"/perfil"
       assert response =~ ~p"/users/log-out"
     end
 
-    test "confirms unconfirmed user", %{conn: conn, unconfirmed_user: user} do
+    test "confirms unconfirmed user with password but asks for it", %{
+      conn: conn,
+      unconfirmed_user: user
+    } do
+      {token, _hashed_token} = generate_user_magic_link_token(user)
+
+      conn =
+        post(conn, ~p"/users/log-in", %{
+          "user" => %{"token" => token},
+          "_action" => "confirmed"
+        })
+
+      refute get_session(conn, :user_token)
+      assert redirected_to(conn) == ~p"/users/log-in"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Entre com a sua senha"
+      assert Accounts.get_user!(user.id).confirmed_at
+    end
+
+    test "confirms and logs in unconfirmed user without password", %{conn: conn} do
+      user = passwordless_user_fixture()
       {token, _hashed_token} = generate_user_magic_link_token(user)
       refute user.confirmed_at
 
@@ -103,16 +122,16 @@ defmodule EcohabitsWeb.UserSessionControllerTest do
         })
 
       assert get_session(conn, :user_token)
-      assert redirected_to(conn) == ~p"/"
-      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "User confirmed successfully."
+      assert redirected_to(conn) == ~p"/habitos"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "E-mail confirmado com sucesso."
 
       assert Accounts.get_user!(user.id).confirmed_at
 
       # Now do a logged in request and assert on the menu
-      conn = get(conn, ~p"/")
+      conn = get(conn, ~p"/habitos")
       response = html_response(conn, 200)
-      assert response =~ user.email
-      assert response =~ ~p"/users/settings"
+      assert response =~ user.name
+      assert response =~ ~p"/perfil"
       assert response =~ ~p"/users/log-out"
     end
 
@@ -123,7 +142,7 @@ defmodule EcohabitsWeb.UserSessionControllerTest do
         })
 
       assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
-               "The link is invalid or it has expired."
+               "O link é inválido ou expirou."
 
       assert redirected_to(conn) == ~p"/users/log-in"
     end
@@ -134,14 +153,14 @@ defmodule EcohabitsWeb.UserSessionControllerTest do
       conn = conn |> log_in_user(user) |> delete(~p"/users/log-out")
       assert redirected_to(conn) == ~p"/"
       refute get_session(conn, :user_token)
-      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Logged out successfully"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Você saiu da sua conta"
     end
 
     test "succeeds even if the user is not logged in", %{conn: conn} do
       conn = delete(conn, ~p"/users/log-out")
       assert redirected_to(conn) == ~p"/"
       refute get_session(conn, :user_token)
-      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Logged out successfully"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Você saiu da sua conta"
     end
   end
 end

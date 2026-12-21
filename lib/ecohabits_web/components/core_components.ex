@@ -71,7 +71,7 @@ defmodule EcohabitsWeb.CoreComponents do
           <p>{msg}</p>
         </div>
         <div class="flex-1" />
-        <button type="button" class="group self-start cursor-pointer" aria-label={gettext("close")}>
+        <button type="button" class="group self-start cursor-pointer" aria-label={gettext("Fechar")}>
           <.icon name="hero-x-mark" class="size-5 opacity-40 group-hover:opacity-70" />
         </button>
       </div>
@@ -339,7 +339,7 @@ defmodule EcohabitsWeb.CoreComponents do
         <tr>
           <th :for={col <- @col}>{col[:label]}</th>
           <th :if={@action != []}>
-            <span class="sr-only">{gettext("Actions")}</span>
+            <span class="sr-only">{gettext("Ações")}</span>
           </th>
         </tr>
       </thead>
@@ -464,6 +464,22 @@ defmodule EcohabitsWeb.CoreComponents do
   end
 
   @doc """
+  Quantidade de dias por extenso: "1 dia", "3 dias".
+  """
+  def dias(1), do: "1 dia"
+  def dias(quantidade), do: "#{quantidade} dias"
+
+  @doc """
+  Nome do ícone que representa uma categoria de hábito.
+  """
+  def category_icon("Alimentação"), do: "hero-cake"
+  def category_icon("Transporte"), do: "hero-truck"
+  def category_icon("Energia"), do: "hero-bolt"
+  def category_icon("Água"), do: "hero-beaker"
+  def category_icon("Resíduos"), do: "hero-arrow-path-rounded-square"
+  def category_icon(_nome), do: "hero-sparkles"
+
+  @doc """
   Translates the errors for a field from a keyword list of errors.
   """
   def translate_errors(errors, field) when is_list(errors) do
@@ -480,10 +496,22 @@ defmodule EcohabitsWeb.CoreComponents do
 
   def modal(assigns) do
     ~H"""
-    <dialog id={@id} class={["modal", @show && "modal-open"]} phx-remove={@on_cancel} phx-window-keydown={@on_cancel} phx-key="escape">
+    <dialog
+      id={@id}
+      class={["modal", @show && "modal-open"]}
+      phx-remove={@on_cancel}
+      phx-window-keydown={@on_cancel}
+      phx-key="escape"
+    >
       <div class="modal-box">
         <form method="dialog">
-          <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" phx-click={@on_cancel} type="button">✕</button>
+          <button
+            class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+            phx-click={@on_cancel}
+            type="button"
+          >
+            ✕
+          </button>
         </form>
         {render_slot(@inner_block)}
       </div>

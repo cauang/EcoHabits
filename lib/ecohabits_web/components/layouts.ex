@@ -45,7 +45,11 @@ defmodule EcohabitsWeb.Layouts do
           <div class="flex justify-between h-16 items-center">
             <div class="flex items-center gap-2">
               <div class="bg-white border border-teal-100 rounded-full p-1 flex items-center justify-center w-10 h-10 shadow-sm">
-                <img src={~p"/images/logo.svg"} alt="EcoHabits Logo" class="w-full h-full object-contain" />
+                <img
+                  src={~p"/images/logo.svg"}
+                  alt="EcoHabits Logo"
+                  class="w-full h-full object-contain"
+                />
               </div>
               <span class="text-2xl font-semibold text-teal-700 tracking-tight">EcoHabits</span>
             </div>
@@ -94,10 +98,10 @@ defmodule EcohabitsWeb.Layouts do
 
               <%= if @current_scope && @current_scope.user do %>
                 <div class="flex items-center gap-3 bg-white border border-gray-100 shadow-sm rounded-full pl-3 pr-1 py-1 ml-2">
-                  <span class="text-sm font-medium text-gray-700">{ @current_scope.user.name }</span>
+                  <span class="text-sm font-medium text-gray-700">{@current_scope.user.name}</span>
                   <div class="flex items-center gap-1 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 text-emerald-700 px-3 py-1.5 rounded-full text-sm font-bold shadow-inner">
                     <.icon name="hero-star-solid" class="w-4 h-4 text-emerald-500" />
-                    { @current_scope.user.points || 0 } pts
+                    {@current_scope.user.points || 0} pts
                   </div>
                 </div>
               <% end %>
@@ -119,14 +123,29 @@ defmodule EcohabitsWeb.Layouts do
             class="flex items-center justify-center p-3 bg-white border border-gray-200 rounded-full shadow-sm text-gray-600 hover:text-gray-800 hover:bg-gray-100 hover:shadow-md transition-all group"
             title="Sair da conta"
           >
-            <.icon name="hero-arrow-right-start-on-rectangle" class="w-6 h-6 group-hover:-translate-x-0.5 transition-transform" />
+            <.icon
+              name="hero-arrow-right-start-on-rectangle"
+              class="w-6 h-6 group-hover:-translate-x-0.5 transition-transform"
+            />
           </.link>
         </div>
       <% end %>
 
-
       <.flash_group flash={@flash} />
     </div>
+    """
+  end
+
+  @doc """
+  Layout das telas de entrada e cadastro: sem menu, mas com as mensagens de aviso.
+  """
+  attr :flash, :map, required: true, doc: "the map of flash messages"
+  slot :inner_block, required: true
+
+  def auth(assigns) do
+    ~H"""
+    {render_slot(@inner_block)}
+    <.flash_group flash={@flash} />
     """
   end
 
@@ -142,31 +161,35 @@ defmodule EcohabitsWeb.Layouts do
 
   def flash_group(assigns) do
     ~H"""
-    <div id={@id} aria-live="polite" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 items-end pointer-events-none">
+    <div
+      id={@id}
+      aria-live="polite"
+      class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 items-end pointer-events-none"
+    >
       <.flash kind={:info} flash={@flash} />
       <.flash kind={:error} flash={@flash} />
 
       <.flash
         id="client-error"
         kind={:error}
-        title={gettext("We can't find the internet")}
+        title={gettext("Sem conexão com a internet")}
         phx-disconnected={show(".phx-client-error #client-error") |> JS.remove_attribute("hidden")}
         phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        {gettext("Attempting to reconnect")}
+        {gettext("Tentando reconectar")}
         <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
 
       <.flash
         id="server-error"
         kind={:error}
-        title={gettext("Something went wrong!")}
+        title={gettext("Algo deu errado!")}
         phx-disconnected={show(".phx-server-error #server-error") |> JS.remove_attribute("hidden")}
         phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        {gettext("Attempting to reconnect")}
+        {gettext("Tentando reconectar")}
         <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
     </div>
