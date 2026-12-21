@@ -116,7 +116,7 @@ defmodule EcohabitsWeb.DashboardLive do
                   <div class="w-full h-4 bg-gray-100 rounded-full overflow-hidden">
                     <div
                       class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-600"
-                      style={"width: #{weekly_bar_width(item.points, @stats.weekly_data)}%"}
+                      style={"width: #{bar_width(item.points, @stats.weekly_data)}%"}
                     >
                     </div>
                   </div>
@@ -141,7 +141,7 @@ defmodule EcohabitsWeb.DashboardLive do
                   <div class="w-full bg-gray-100 rounded-full h-3">
                     <div
                       class="h-3 rounded-full bg-emerald-500"
-                      style={"width: #{monthly_bar_width(item.points, @stats.monthly_data)}%"}
+                      style={"width: #{bar_width(item.points, @stats.monthly_data)}%"}
                     >
                     </div>
                   </div>
@@ -213,14 +213,12 @@ defmodule EcohabitsWeb.DashboardLive do
   defp format_change(percentual) when percentual > 0, do: "+#{percentual}%"
   defp format_change(percentual), do: "#{percentual}%"
 
-  defp weekly_bar_width(points, weekly_data) do
-    max_points = weekly_data |> Enum.map(& &1.points) |> Enum.max(fn -> 1 end)
-    min(max(safe_percent(points, max_points), 10), 100)
-  end
+  # Largura mínima de 10% para que valores pequenos continuem visíveis.
+  defp bar_width(0, _dados), do: 0
 
-  defp monthly_bar_width(points, monthly_data) do
-    max_points = monthly_data |> Enum.map(& &1.points) |> Enum.max(fn -> 1 end)
-    min(max(safe_percent(points, max_points), 10), 100)
+  defp bar_width(points, dados) do
+    maximo = dados |> Enum.map(& &1.points) |> Enum.max()
+    max(safe_percent(points, maximo), 10)
   end
 
   defp goal_row(label, value, target) do
