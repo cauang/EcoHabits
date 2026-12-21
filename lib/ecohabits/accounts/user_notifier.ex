@@ -9,7 +9,7 @@ defmodule Ecohabits.Accounts.UserNotifier do
     email =
       new()
       |> to(recipient)
-      |> from({"Ecohabits", "contact@example.com"})
+      |> from({"EcoHabits", remetente()})
       |> subject(subject)
       |> text_body(body)
 
@@ -18,21 +18,25 @@ defmodule Ecohabits.Accounts.UserNotifier do
     end
   end
 
+  defp remetente do
+    Application.get_env(:ecohabits, :mail_from, "nao-responda@example.com")
+  end
+
   @doc """
   Deliver instructions to update a user email.
   """
   def deliver_update_email_instructions(user, url) do
-    deliver(user.email, "Update email instructions", """
+    deliver(user.email, "Alteração de e-mail no EcoHabits", """
 
     ==============================
 
-    Hi #{user.email},
+    Olá, #{user.name || user.email}!
 
-    You can change your email by visiting the URL below:
+    Para confirmar o novo e-mail, acesse o endereço abaixo:
 
     #{url}
 
-    If you didn't request this change, please ignore this.
+    Se você não pediu esta alteração, ignore esta mensagem.
 
     ==============================
     """)
@@ -49,34 +53,34 @@ defmodule Ecohabits.Accounts.UserNotifier do
   end
 
   defp deliver_magic_link_instructions(user, url) do
-    deliver(user.email, "Log in instructions", """
+    deliver(user.email, "Acesso ao EcoHabits", """
 
     ==============================
 
-    Hi #{user.email},
+    Olá, #{user.name || user.email}!
 
-    You can log into your account by visiting the URL below:
+    Para entrar na sua conta, acesse o endereço abaixo:
 
     #{url}
 
-    If you didn't request this email, please ignore this.
+    Se você não pediu este e-mail, ignore esta mensagem.
 
     ==============================
     """)
   end
 
   defp deliver_confirmation_instructions(user, url) do
-    deliver(user.email, "Confirmation instructions", """
+    deliver(user.email, "Confirme seu e-mail no EcoHabits", """
 
     ==============================
 
-    Hi #{user.email},
+    Olá, #{user.name || user.email}!
 
-    You can confirm your account by visiting the URL below:
+    Para confirmar a sua conta, acesse o endereço abaixo:
 
     #{url}
 
-    If you didn't create an account with us, please ignore this.
+    Se você não criou uma conta, ignore esta mensagem.
 
     ==============================
     """)

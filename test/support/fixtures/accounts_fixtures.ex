@@ -8,13 +8,16 @@ defmodule Ecohabits.AccountsFixtures do
 
   alias Ecohabits.Accounts
   alias Ecohabits.Accounts.Scope
+  alias Ecohabits.Repo
 
   def unique_user_email, do: "user#{System.unique_integer()}@example.com"
   def valid_user_password, do: "hello world!"
 
   def valid_user_attributes(attrs \\ %{}) do
     Enum.into(attrs, %{
-      email: unique_user_email()
+      name: "Pessoa Teste",
+      email: unique_user_email(),
+      password: valid_user_password()
     })
   end
 
@@ -27,18 +30,19 @@ defmodule Ecohabits.AccountsFixtures do
     user
   end
 
+  @doc "Conta sem senha, que só entra por link enviado por e-mail."
+  def passwordless_user_fixture(attrs \\ %{}) do
+    attrs
+    |> unconfirmed_user_fixture()
+    |> Ecto.Changeset.change(hashed_password: nil)
+    |> Repo.update!()
+  end
+
   def user_fixture(attrs \\ %{}) do
-    user = unconfirmed_user_fixture(attrs)
-
-    token =
-      extract_user_token(fn url ->
-        Accounts.deliver_login_instructions(user, url)
-      end)
-
-    {:ok, {user, _expired_tokens}} =
-      Accounts.login_user_by_magic_link(token)
-
-    user
+    attrs
+    |> unconfirmed_user_fixture()
+    |> Accounts.User.confirm_changeset()
+    |> Repo.update!()
   end
 
   def user_scope_fixture do
@@ -64,7 +68,7 @@ defmodule Ecohabits.AccountsFixtures do
   end
 
   def override_token_authenticated_at(token, authenticated_at) when is_binary(token) do
-    Ecohabits.Repo.update_all(
+    Repo.update_all(
       from(t in Accounts.UserToken,
         where: t.token == ^token
       ),
@@ -74,14 +78,14 @@ defmodule Ecohabits.AccountsFixtures do
 
   def generate_user_magic_link_token(user) do
     {encoded_token, user_token} = Accounts.UserToken.build_email_token(user, "login")
-    Ecohabits.Repo.insert!(user_token)
+    Repo.insert!(user_token)
     {encoded_token, user_token.token}
   end
 
   def offset_user_token(token, amount_to_add, unit) do
     dt = DateTime.add(DateTime.utc_now(:second), amount_to_add, unit)
 
-    Ecohabits.Repo.update_all(
+    Repo.update_all(
       from(ut in Accounts.UserToken, where: ut.token == ^token),
       set: [inserted_at: dt, authenticated_at: dt]
     )

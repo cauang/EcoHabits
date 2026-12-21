@@ -5,11 +5,11 @@ defmodule EcohabitsWeb.UserSessionController do
   alias EcohabitsWeb.UserAuth
 
   def create(conn, %{"_action" => "confirmed"} = params) do
-    create(conn, params, "User confirmed successfully.")
+    create(conn, params, "E-mail confirmado com sucesso.")
   end
 
   def create(conn, params) do
-    create(conn, params, "Welcome back!")
+    create(conn, params, "Boas-vindas de volta!")
   end
 
   # magic link login
@@ -22,9 +22,16 @@ defmodule EcohabitsWeb.UserSessionController do
         |> put_flash(:info, info)
         |> UserAuth.log_in_user(user, user_params)
 
+      {:password_required, {_user, tokens_to_disconnect}} ->
+        UserAuth.disconnect_sessions(tokens_to_disconnect)
+
+        conn
+        |> put_flash(:info, "E-mail confirmado com sucesso. Entre com a sua senha.")
+        |> redirect(to: ~p"/users/log-in")
+
       _ ->
         conn
-        |> put_flash(:error, "The link is invalid or it has expired.")
+        |> put_flash(:error, "O link é inválido ou expirou.")
         |> redirect(to: ~p"/users/log-in")
     end
   end
@@ -40,7 +47,7 @@ defmodule EcohabitsWeb.UserSessionController do
     else
       # In order to prevent user enumeration attacks, don't disclose whether the email is registered.
       conn
-      |> put_flash(:error, "Invalid email or password")
+      |> put_flash(:error, "E-mail ou senha inválidos")
       |> put_flash(:email, String.slice(email, 0, 160))
       |> redirect(to: ~p"/users/log-in")
     end
@@ -56,12 +63,12 @@ defmodule EcohabitsWeb.UserSessionController do
 
     conn
     |> put_session(:user_return_to, ~p"/users/settings")
-    |> create(params, "Password updated successfully!")
+    |> create(params, "Senha alterada com sucesso!")
   end
 
   def delete(conn, _params) do
     conn
-    |> put_flash(:info, "Logged out successfully.")
+    |> put_flash(:info, "Você saiu da sua conta.")
     |> UserAuth.log_out_user()
   end
 end

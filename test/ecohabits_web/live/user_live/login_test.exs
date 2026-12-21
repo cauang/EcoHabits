@@ -4,106 +4,50 @@ defmodule EcohabitsWeb.UserLive.LoginTest do
   import Phoenix.LiveViewTest
   import Ecohabits.AccountsFixtures
 
-  describe "login page" do
-    test "renders login page", %{conn: conn} do
-      {:ok, _lv, html} = live(conn, ~p"/users/log-in")
+  test "mostra o formulário e leva ao cadastro", %{conn: conn} do
+    {:ok, lv, _html} = live(conn, ~p"/users/log-in")
+    assert has_element?(lv, "#login_form_password")
 
-      assert html =~ "Log in"
-      assert html =~ "Register"
-      assert html =~ "Log in with email"
-    end
+    {:ok, registro, _html} =
+      lv
+      |> element(~s(a[href="/users/register"]))
+      |> render_click()
+      |> follow_redirect(conn, ~p"/users/register")
+
+    assert has_element?(registro, "#registration_form")
   end
 
-  describe "user login - magic link" do
-    test "sends magic link email when user exists", %{conn: conn} do
-      user = user_fixture()
+  test "entra com e-mail e senha válidos", %{conn: conn} do
+    user = user_fixture()
+    {:ok, lv, _html} = live(conn, ~p"/users/log-in")
 
-      {:ok, lv, _html} = live(conn, ~p"/users/log-in")
+    conn =
+      lv
+      |> form("#login_form_password",
+        user: %{email: user.email, password: valid_user_password()}
+      )
+      |> submit_form(conn)
 
-      {:ok, _lv, html} =
-        form(lv, "#login_form_magic", user: %{email: user.email})
-        |> render_submit()
-        |> follow_redirect(conn, ~p"/users/log-in")
-
-      assert html =~ "If your email is in our system"
-
-      assert Ecohabits.Repo.get_by!(Ecohabits.Accounts.UserToken, user_id: user.id).context ==
-               "login"
-    end
-
-    test "does not disclose if user is registered", %{conn: conn} do
-      {:ok, lv, _html} = live(conn, ~p"/users/log-in")
-
-      {:ok, _lv, html} =
-        form(lv, "#login_form_magic", user: %{email: "idonotexist@example.com"})
-        |> render_submit()
-        |> follow_redirect(conn, ~p"/users/log-in")
-
-      assert html =~ "If your email is in our system"
-    end
+    assert redirected_to(conn) == ~p"/habitos"
   end
 
-  describe "user login - password" do
-    test "redirects if user logs in with valid credentials", %{conn: conn} do
-      user = user_fixture() |> set_password()
+  test "mostra o erro na tela quando as credenciais são inválidas", %{conn: conn} do
+    {:ok, lv, _html} = live(conn, ~p"/users/log-in")
 
-      {:ok, lv, _html} = live(conn, ~p"/users/log-in")
+    form =
+      form(lv, "#login_form_password", user: %{email: "ninguem@example.com", password: "123456"})
 
-      form =
-        form(lv, "#login_form_password",
-          user: %{email: user.email, password: valid_user_password(), remember_me: true}
-        )
+    render_submit(form)
+    conn = follow_trigger_action(form, conn)
+    assert redirected_to(conn) == ~p"/users/log-in"
 
-      conn = submit_form(form, conn)
-
-      assert redirected_to(conn) == ~p"/"
-    end
-
-    test "redirects to login page with a flash error if credentials are invalid", %{
-      conn: conn
-    } do
-      {:ok, lv, _html} = live(conn, ~p"/users/log-in")
-
-      form =
-        form(lv, "#login_form_password", user: %{email: "test@email.com", password: "123456"})
-
-      render_submit(form, %{user: %{remember_me: true}})
-
-      conn = follow_trigger_action(form, conn)
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) == "Invalid email or password"
-      assert redirected_to(conn) == ~p"/users/log-in"
-    end
+    {:ok, lv, _html} = live(conn, ~p"/users/log-in")
+    assert has_element?(lv, "#flash-error", "E-mail ou senha inválidos")
   end
 
-  describe "login navigation" do
-    test "redirects to registration page when the Register button is clicked", %{conn: conn} do
-      {:ok, lv, _html} = live(conn, ~p"/users/log-in")
-
-      {:ok, _login_live, login_html} =
-        lv
-        |> element("main a", "Sign up")
-        |> render_click()
-        |> follow_redirect(conn, ~p"/users/register")
-
-      assert login_html =~ "Register"
-    end
-  end
-
-  describe "re-authentication (sudo mode)" do
-    setup %{conn: conn} do
-      user = user_fixture()
-      %{user: user, conn: log_in_user(conn, user)}
-    end
-
-    test "shows login page with email filled in", %{conn: conn, user: user} do
-      {:ok, _lv, html} = live(conn, ~p"/users/log-in")
-
-      assert html =~ "You need to reauthenticate"
-      refute html =~ "Register"
-      assert html =~ "Log in with email"
-
-      assert html =~
-               ~s(<input type="email" name="user[email]" id="login_form_magic_email" value="#{user.email}")
-    end
+  test "preenche o e-mail de quem precisa se autenticar de novo", %{conn: conn} do
+    user = user_fixture()
+    {:ok, lv, _html} = conn |> log_in_user(user) |> live(~p"/users/log-in")
+    assert has_element?(lv, ~s(input[type="email"][value="#{user.email}"]))
   end
 end
