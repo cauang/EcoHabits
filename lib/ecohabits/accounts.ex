@@ -196,12 +196,7 @@ defmodule Ecohabits.Accounts do
   Gets the user with the given magic link token.
   """
   def get_user_by_magic_link_token(token) do
-    with {:ok, query} <- UserToken.verify_magic_link_token_query(token),
-         {user, _token} <- Repo.one(query) do
-      user
-    else
-      _ -> nil
-    end
+    with {user, _token} <- get_user_and_magic_link_token(token), do: user
   end
 
   @doc """
@@ -226,23 +221,26 @@ defmodule Ecohabits.Accounts do
      password registration" section of `mix help phx.gen.auth`.
   """
   def login_user_by_magic_link(token) do
-    with {:ok, query} <- UserToken.verify_magic_link_token_query(token) do
-      case Repo.one(query) do
-        {%User{confirmed_at: nil, hashed_password: hash} = user, _token} when not is_nil(hash) ->
-          with {:ok, result} <- confirm_user(user), do: {:password_required, result}
+    case get_user_and_magic_link_token(token) do
+      {%User{confirmed_at: nil, hashed_password: hash} = user, _token} when not is_nil(hash) ->
+        with {:ok, result} <- confirm_user(user), do: {:password_required, result}
 
-        {%User{confirmed_at: nil} = user, _token} ->
-          confirm_user(user)
+      {%User{confirmed_at: nil} = user, _token} ->
+        confirm_user(user)
 
-        {user, token} ->
-          Repo.delete!(token)
-          {:ok, {user, []}}
+      {user, token} ->
+        Repo.delete!(token)
+        {:ok, {user, []}}
 
-        nil ->
-          {:error, :not_found}
-      end
-    else
-      :error -> {:error, :not_found}
+      nil ->
+        {:error, :not_found}
+    end
+  end
+
+  defp get_user_and_magic_link_token(token) do
+    case UserToken.verify_magic_link_token_query(token) do
+      {:ok, query} -> Repo.one(query)
+      :error -> nil
     end
   end
 

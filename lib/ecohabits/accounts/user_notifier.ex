@@ -1,4 +1,7 @@
 defmodule Ecohabits.Accounts.UserNotifier do
+  @moduledoc """
+  E-mails enviados aos usuários: confirmação, acesso e troca de endereço.
+  """
   import Swoosh.Email
 
   alias Ecohabits.Mailer

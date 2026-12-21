@@ -1,4 +1,7 @@
 defmodule EcohabitsWeb.UserAuth do
+  @moduledoc """
+  Sessão e autenticação: plugs para as rotas e `on_mount` para as LiveViews.
+  """
   use EcohabitsWeb, :verified_routes
 
   import Plug.Conn

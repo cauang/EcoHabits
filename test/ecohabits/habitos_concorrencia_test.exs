@@ -29,12 +29,10 @@ defmodule Ecohabits.HabitosConcorrenciaTest do
   defp sem_sandbox(fun), do: Sandbox.unboxed_run(Repo, fun)
 
   defp simultaneamente(ids, scope) do
-    ids
-    |> Enum.map(fn id ->
-      Task.async(fn -> sem_sandbox(fn -> Habitos.fazer_checkin(scope, id) end) end)
-    end)
-    |> Task.await_many()
+    ids |> Enum.map(&Task.async(fn -> checkin(scope, &1) end)) |> Task.await_many()
   end
+
+  defp checkin(scope, id), do: sem_sandbox(fn -> Habitos.fazer_checkin(scope, id) end)
 
   test "só um dos check-ins no mesmo hábito é aceito", %{scope: scope, habitos: [habito | _]} do
     resultados = simultaneamente(List.duplicate(habito.id, 5), scope)
