@@ -1,0 +1,40 @@
+# Sobe o banco e a aplicação, em modo de produção, com um comando:
+#
+#     docker compose up --build
+#
+# Os valores abaixo servem apenas para uso local. Em um servidor de verdade,
+# defina SECRET_KEY_BASE e as credenciais do banco pelo ambiente.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ecohabits
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Pela rede, e não pelo socket: durante a inicialização o Postgres já aceita
+      # conexões locais antes de estar pronto.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ecohabits"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    command: ["sh", "-c", "/app/bin/migrate && /app/bin/seed && exec /app/bin/server"]
+    environment:
+      DATABASE_URL: ecto://postgres:postgres@db/ecohabits
+      PHX_HOST: localhost
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-apenas-para-uso-local-nao-use-este-valor-em-um-servidor-publico}
+    ports:
+      - "127.0.0.1:4005:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
