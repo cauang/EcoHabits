@@ -66,7 +66,7 @@ defmodule Ecohabits.MixProject do
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
-      {:pbkdf2_elixir, ">= 2.0.0"}
+      {:pbkdf2_elixir, "~> 2.3"}
     ]
   end
 
@@ -89,7 +89,7 @@ defmodule Ecohabits.MixProject do
         "esbuild ecohabits --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warning-as-errors", "deps.unlock --unused", "format", "test"]
+      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
     ]
   end
 end
