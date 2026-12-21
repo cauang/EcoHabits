@@ -20,48 +20,68 @@ if System.get_env("PHX_SERVER") do
   config :ecohabits, EcohabitsWeb.Endpoint, server: true
 end
 
-if config_env() == :prod do
-  db_username = System.get_env("DB_USERNAME")
-  db_password = System.get_env("DB_PASSWORD")
-  db_host = System.get_env("DB_HOST")
-  db_port = System.get_env("DB_PORT") || "5432"
-  db_name = System.get_env("DB_NAME") || System.get_env("DB_DATABASE")
+# ## Banco de dados
+#
+# A ordem de prioridade é SUPABASE_DATABASE_URL, DATABASE_URL e, por fim, as
+# variáveis DB_*. Em desenvolvimento, sem nenhuma delas, usa um Postgres local.
+if config_env() in [:dev, :prod] do
+  env = fn nome ->
+    case System.get_env(nome) do
+      vazio when vazio in [nil, ""] -> nil
+      valor -> valor
+    end
+  end
 
-  maybe_db_url =
-    if db_username && db_password && db_host && db_name do
-      username = URI.encode_www_form(db_username)
-      password = URI.encode_www_form(db_password)
-      "postgresql://#{username}:#{password}@#{db_host}:#{db_port}/#{db_name}"
+  inteiro = fn nome, padrao -> String.to_integer(env.(nome) || padrao) end
+
+  supabase_url = env.("SUPABASE_DATABASE_URL")
+
+  url_por_partes =
+    if env.("DB_USERNAME") && env.("DB_PASSWORD") && env.("DB_HOST") && env.("DB_NAME") do
+      usuario = URI.encode_www_form(env.("DB_USERNAME"))
+      senha = URI.encode_www_form(env.("DB_PASSWORD"))
+      porta = env.("DB_PORT") || "5432"
+      "ecto://#{usuario}:#{senha}@#{env.("DB_HOST")}:#{porta}/#{env.("DB_NAME")}"
     end
 
+  url_local =
+    if config_env() == :dev, do: "ecto://postgres:postgres@localhost/ecohabits_dev"
+
   database_url =
-    System.get_env("SUPABASE_DATABASE_URL") ||
-      System.get_env("DATABASE_URL") ||
-      maybe_db_url ||
+    supabase_url || env.("DATABASE_URL") || url_por_partes || url_local ||
       raise """
-      environment variable SUPABASE_DATABASE_URL or DATABASE_URL or DB_USERNAME/DB_PASSWORD/DB_HOST/DB_NAME is missing.
-      For example: ecto://USER:PASS@HOST/DATABASE
+      Banco de dados não configurado. Defina DATABASE_URL, SUPABASE_DATABASE_URL
+      ou o conjunto DB_USERNAME, DB_PASSWORD, DB_HOST e DB_NAME.
+      Exemplo: ecto://USUARIO:SENHA@HOST/BANCO
       """
 
-  # If using Supabase, enable SSL and compatible preparation mode for the Postgres connection.
-  # Supabase transaction pooling (pgbouncer transaction mode) is not compatible with named prepared statements.
-  supabase_in_use = System.get_env("SUPABASE_DATABASE_URL") != nil
-  maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
+  # Com SSL ligado, o certificado do servidor é sempre verificado, a menos que
+  # DATABASE_SSL_VERIFY=none seja definido de forma explícita. O Supabase assina os
+  # certificados com uma autoridade própria: baixe o arquivo no painel do projeto e
+  # aponte DATABASE_SSL_CACERTFILE para ele.
+  ssl =
+    cond do
+      is_nil(supabase_url) and env.("DATABASE_SSL") not in ~w(true 1) -> false
+      env.("DATABASE_SSL_VERIFY") == "none" -> [verify: :verify_none]
+      cacertfile = env.("DATABASE_SSL_CACERTFILE") -> [cacertfile: cacertfile]
+      true -> true
+    end
 
-  repo_opts = [
-    ssl: supabase_in_use,
+  config :ecohabits, Ecohabits.Repo,
     url: database_url,
-    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
-    queue_target: String.to_integer(System.get_env("QUEUE_TARGET") || "50"),
-    queue_interval: String.to_integer(System.get_env("QUEUE_INTERVAL") || "1000"),
-    timeout: String.to_integer(System.get_env("DB_TIMEOUT") || "15000"),
-    socket_options: maybe_ipv6
-  ]
+    ssl: ssl,
+    pool_size: inteiro.("POOL_SIZE", if(config_env() == :dev, do: "4", else: "10")),
+    queue_target: inteiro.("QUEUE_TARGET", "50"),
+    queue_interval: inteiro.("QUEUE_INTERVAL", "1000"),
+    timeout: inteiro.("DB_TIMEOUT", "15000"),
+    socket_options: if(env.("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: [])
 
-  repo_opts = if(supabase_in_use, do: [prepare: :unnamed] ++ repo_opts, else: repo_opts)
+  # O pooler do Supabase (pgbouncer em modo transação) não aceita prepared
+  # statements nomeados.
+  if supabase_url, do: config(:ecohabits, Ecohabits.Repo, prepare: :unnamed)
+end
 
-  config :ecohabits, Ecohabits.Repo, repo_opts
-
+if config_env() == :prod do
   # The secret key base is used to sign/encrypt cookies and other secrets.
   # A default value is used in config/dev.exs and config/test.exs but you
   # want to use a different value for prod and you most likely don't want
@@ -123,21 +143,19 @@ if config_env() == :prod do
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
 
-  # ## Configuring the mailer
+  # ## E-mail
   #
-  # In production you need to configure the mailer to use a different adapter.
-  # Here is an example configuration for Mailgun:
-  #
-  #     config :ecohabits, Ecohabits.Mailer,
-  #       adapter: Swoosh.Adapters.Mailgun,
-  #       api_key: System.get_env("MAILGUN_API_KEY"),
-  #       domain: System.get_env("MAILGUN_DOMAIN")
-  #
-  # Most non-SMTP adapters require an API client. Swoosh supports Req, Hackney,
-  # and Finch out-of-the-box. This configuration is typically done at
-  # compile-time in your config/prod.exs:
-  #
-  #     config :swoosh, :api_client, Swoosh.ApiClient.Req
-  #
-  # See https://hexdocs.pm/swoosh/Swoosh.html#module-installation for details.
+  # Sem um provedor configurado, os envios são só registrados no log (sem o corpo,
+  # que contém links de acesso). O login por senha funciona normalmente; a
+  # confirmação e a troca de e-mail dependem de um provedor.
+  if from = System.get_env("MAIL_FROM"), do: config(:ecohabits, :mail_from, from)
+
+  if mailgun_api_key = System.get_env("MAILGUN_API_KEY") do
+    config :ecohabits, Ecohabits.Mailer,
+      adapter: Swoosh.Adapters.Mailgun,
+      api_key: mailgun_api_key,
+      domain: System.fetch_env!("MAILGUN_DOMAIN")
+  else
+    config :ecohabits, Ecohabits.Mailer, adapter: Swoosh.Adapters.Logger
+  end
 end

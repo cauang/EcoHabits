@@ -1,30 +1,21 @@
 import Config
 
+# Carrega variáveis de um arquivo `.env`, se houver. O que já estiver definido no
+# ambiente tem prioridade. Ver `.env.example`.
 if File.exists?(".env") do
-  File.read!(".env")
-  |> String.split(["\r\n", "\n"], trim: true)
-  |> Enum.each(fn line ->
-    case String.split(line, "=", parts: 2) do
-      [key, value] ->
-        key = String.trim(key)
-
-        unless String.starts_with?(key, "#") or key == "" do
-          System.put_env(key, String.trim(value))
-        end
-
-      _ ->
-        :ok
-    end
-  end)
+  for linha <- ".env" |> File.read!() |> String.split(["\r\n", "\n"], trim: true),
+      not String.starts_with?(String.trim(linha), "#"),
+      [chave, valor] <- [String.split(linha, "=", parts: 2)],
+      chave = String.trim(chave),
+      System.get_env(chave) == nil do
+    System.put_env(chave, String.trim(valor))
+  end
 end
 
+# Endereço, SSL e pool do banco são definidos em config/runtime.exs.
 config :ecohabits, Ecohabits.Repo,
-  url: System.get_env("SUPABASE_DATABASE_URL") || System.get_env("DATABASE_URL"),
-  ssl: [verify: :verify_none],
-  prepare: :unnamed,
   stacktrace: true,
-  show_sensitive_data_on_connection_error: true,
-  pool_size: 4
+  show_sensitive_data_on_connection_error: true
 
 # For development, we disable any cache and enable
 # debugging and code reloading.
