@@ -37,9 +37,11 @@ defmodule EcohabitsWeb.UserLive.RegistrationTest do
     {:ok, lv, _html} = live(conn, ~p"/users/register")
     email = unique_user_email()
 
+    attrs = valid_user_attributes(email: email, password_confirmation: valid_user_password())
+
     {:ok, login, _html} =
       lv
-      |> form("#registration_form", user: valid_user_attributes(email: email))
+      |> form("#registration_form", user: attrs)
       |> render_submit()
       |> follow_redirect(conn, ~p"/users/log-in")
 
@@ -47,12 +49,22 @@ defmodule EcohabitsWeb.UserLive.RegistrationTest do
     assert_email_sent(fn enviado -> assert [{_nome, ^email}] = enviado.to end)
   end
 
+  test "recusa confirmação de senha diferente", %{conn: conn} do
+    {:ok, lv, _html} = live(conn, ~p"/users/register")
+    attrs = valid_user_attributes(password_confirmation: "outra senha qualquer")
+    lv |> form("#registration_form", user: attrs) |> render_submit()
+
+    assert has_element?(lv, "#registration_form", "as senhas não são iguais")
+  end
+
   test "recusa e-mail já cadastrado", %{conn: conn} do
     user = user_fixture()
     {:ok, lv, _html} = live(conn, ~p"/users/register")
 
     lv
-    |> form("#registration_form", user: valid_user_attributes(email: user.email))
+    |> form("#registration_form",
+      user: valid_user_attributes(email: user.email, password_confirmation: valid_user_password())
+    )
     |> render_submit()
 
     assert has_element?(lv, "#registration_form", "já está em uso")

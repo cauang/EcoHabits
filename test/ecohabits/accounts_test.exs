@@ -88,6 +88,12 @@ defmodule Ecohabits.AccountsTest do
       assert %{name: ["can't be blank"], password: ["can't be blank"]} = errors_on(changeset)
     end
 
+    test "requires the confirmation to match when given" do
+      attrs = valid_user_attributes(password_confirmation: "outra senha qualquer")
+      {:error, changeset} = Accounts.register_user(attrs)
+      assert "as senhas não são iguais" in errors_on(changeset).password_confirmation
+    end
+
     test "stores only the password hash and leaves the user unconfirmed" do
       email = unique_user_email()
       {:ok, user} = Accounts.register_user(valid_user_attributes(email: email))

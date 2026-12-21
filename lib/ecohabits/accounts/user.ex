@@ -34,6 +34,7 @@ defmodule Ecohabits.Accounts.User do
     user
     |> cast(attrs, [:name, :email, :password])
     |> validate_name()
+    |> validate_confirmation(:password, message: "as senhas não são iguais")
     |> validate_email(opts)
     |> validate_password(opts)
   end
