@@ -1,5 +1,6 @@
 defmodule Ecohabits.Repo.Migrations.AddPerformanceIndexes do
   use Ecto.Migration
+
   def change do
     create index(:habitos, [:usuario_id])
     create index(:habitos, [:categoria_id])

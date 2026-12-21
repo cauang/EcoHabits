@@ -480,10 +480,22 @@ defmodule EcohabitsWeb.CoreComponents do
 
   def modal(assigns) do
     ~H"""
-    <dialog id={@id} class={["modal", @show && "modal-open"]} phx-remove={@on_cancel} phx-window-keydown={@on_cancel} phx-key="escape">
+    <dialog
+      id={@id}
+      class={["modal", @show && "modal-open"]}
+      phx-remove={@on_cancel}
+      phx-window-keydown={@on_cancel}
+      phx-key="escape"
+    >
       <div class="modal-box">
         <form method="dialog">
-          <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" phx-click={@on_cancel} type="button">✕</button>
+          <button
+            class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+            phx-click={@on_cancel}
+            type="button"
+          >
+            ✕
+          </button>
         </form>
         {render_slot(@inner_block)}
       </div>

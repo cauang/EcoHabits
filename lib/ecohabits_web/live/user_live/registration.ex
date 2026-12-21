@@ -9,7 +9,6 @@ defmodule EcohabitsWeb.UserLive.Registration do
     ~H"""
     <div class="min-h-screen bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 flex items-center justify-center p-4">
       <div class="w-full max-w-md">
-
         <div class="text-center mb-8">
           <div class="inline-flex items-center justify-center w-20 h-20 bg-white rounded-full mb-4 shadow-lg p-2">
             <img src={~p"/images/logo.svg"} alt="EcoHabits Logo" class="w-full h-full object-contain" />
@@ -18,16 +17,23 @@ defmodule EcohabitsWeb.UserLive.Registration do
           <p class="text-emerald-100">Comece sua jornada sustentável</p>
         </div>
 
-
         <div class="bg-white rounded-2xl shadow-2xl p-8">
           <h2 class="text-2xl text-gray-800 mb-6">Criar conta</h2>
 
-          <.form for={@form} id="registration_form" phx-submit="save" phx-change="validate" class="space-y-5">
-
+          <.form
+            for={@form}
+            id="registration_form"
+            phx-submit="save"
+            phx-change="validate"
+            class="space-y-5"
+          >
             <div>
               <label class="block text-sm text-gray-700 mb-2">Nome completo</label>
               <div class="relative">
-                <.icon name="hero-user-solid" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <.icon
+                  name="hero-user-solid"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
+                />
                 <input
                   type="text"
                   name={@form[:name].name}
@@ -37,17 +43,22 @@ defmodule EcohabitsWeb.UserLive.Registration do
                   required
                 />
               </div>
-              <p :for={err <- @form[:name].errors} class="mt-2 text-sm text-red-600 flex items-center gap-1">
+              <p
+                :for={err <- @form[:name].errors}
+                class="mt-2 text-sm text-red-600 flex items-center gap-1"
+              >
                 <.icon name="hero-exclamation-circle-mini" class="w-4 h-4" />
                 {translate_error(err)}
               </p>
             </div>
 
-
             <div>
               <label class="block text-sm text-gray-700 mb-2">E-mail</label>
               <div class="relative">
-                <.icon name="hero-envelope-solid" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <.icon
+                  name="hero-envelope-solid"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
+                />
                 <input
                   type="email"
                   name={@form[:email].name}
@@ -58,17 +69,22 @@ defmodule EcohabitsWeb.UserLive.Registration do
                   phx-debounce="blur"
                 />
               </div>
-              <p :for={err <- @form[:email].errors} class="mt-2 text-sm text-red-600 flex items-center gap-1">
+              <p
+                :for={err <- @form[:email].errors}
+                class="mt-2 text-sm text-red-600 flex items-center gap-1"
+              >
                 <.icon name="hero-exclamation-circle-mini" class="w-4 h-4" />
                 {translate_error(err)}
               </p>
             </div>
 
-
             <div>
               <label class="block text-sm text-gray-700 mb-2">Senha</label>
               <div class="relative">
-                <.icon name="hero-lock-closed-solid" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <.icon
+                  name="hero-lock-closed-solid"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
+                />
                 <input
                   type="password"
                   name={@form[:password].name}
@@ -79,17 +95,22 @@ defmodule EcohabitsWeb.UserLive.Registration do
                   phx-debounce="blur"
                 />
               </div>
-              <p :for={err <- @form[:password].errors} class="mt-2 text-sm text-red-600 flex items-center gap-1">
+              <p
+                :for={err <- @form[:password].errors}
+                class="mt-2 text-sm text-red-600 flex items-center gap-1"
+              >
                 <.icon name="hero-exclamation-circle-mini" class="w-4 h-4" />
                 {translate_error(err)}
               </p>
             </div>
 
-
             <div>
               <label class="block text-sm text-gray-700 mb-2">Confirmar senha</label>
               <div class="relative">
-                <.icon name="hero-lock-closed-solid" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <.icon
+                  name="hero-lock-closed-solid"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
+                />
                 <input
                   type="password"
                   name={@form[:password_confirmation].name}
@@ -100,12 +121,14 @@ defmodule EcohabitsWeb.UserLive.Registration do
                   phx-debounce="blur"
                 />
               </div>
-              <p :for={err <- @form[:password_confirmation].errors} class="mt-2 text-sm text-red-600 flex items-center gap-1">
+              <p
+                :for={err <- @form[:password_confirmation].errors}
+                class="mt-2 text-sm text-red-600 flex items-center gap-1"
+              >
                 <.icon name="hero-exclamation-circle-mini" class="w-4 h-4" />
                 {translate_error(err)}
               </p>
             </div>
-
 
             <button
               class="block w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white py-3 rounded-lg hover:from-emerald-600 hover:to-teal-700 transition-all shadow-md hover:shadow-lg text-center"
@@ -114,7 +137,6 @@ defmodule EcohabitsWeb.UserLive.Registration do
               Criar conta
             </button>
           </.form>
-
 
           <div class="mt-6 text-center">
             <p class="text-gray-600">

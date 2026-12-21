@@ -15,13 +15,11 @@ defmodule Ecohabits.Accounts.User do
     timestamps(type: :utc_datetime)
   end
 
-
   def email_changeset(user, attrs, opts \\ []) do
     user
     |> cast(attrs, [:email])
     |> validate_email(opts)
   end
-
 
   def registration_changeset(user, attrs, opts \\ []) do
     user
@@ -43,9 +41,7 @@ defmodule Ecohabits.Accounts.User do
     changeset =
       changeset
       |> validate_required([:email])
-      |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
-        message: "formato de e-mail inválido"
-      )
+      |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/, message: "formato de e-mail inválido")
       |> validate_length(:email, max: 160)
 
     if Keyword.get(opts, :validate_unique, true) and get_change(changeset, :email) do
@@ -61,9 +57,7 @@ defmodule Ecohabits.Accounts.User do
     changeset =
       changeset
       |> validate_required([:email])
-      |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
-        message: "formato de e-mail inválido"
-      )
+      |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/, message: "formato de e-mail inválido")
       |> validate_length(:email, max: 160)
 
     if Keyword.get(opts, :validate_unique, true) do
@@ -74,8 +68,6 @@ defmodule Ecohabits.Accounts.User do
       changeset
     end
   end
-
-
 
   def password_changeset(user, attrs, opts \\ []) do
     user
@@ -88,7 +80,6 @@ defmodule Ecohabits.Accounts.User do
     changeset
     |> validate_required([:password])
     |> validate_length(:password, min: 12, max: 72)
-
     |> maybe_hash_password(opts)
   end
 
@@ -98,7 +89,6 @@ defmodule Ecohabits.Accounts.User do
 
     if hash_password? && password && changeset.valid? do
       changeset
-
       |> put_change(:hashed_password, Pbkdf2.hash_pwd_salt(password))
       |> delete_change(:password)
     else
@@ -106,19 +96,16 @@ defmodule Ecohabits.Accounts.User do
     end
   end
 
-
   def confirm_changeset(user) do
     now = DateTime.utc_now(:second)
     change(user, confirmed_at: now)
   end
-
 
   def valid_password?(%Ecohabits.Accounts.User{hashed_password: hashed_password}, password)
       when is_binary(hashed_password) and byte_size(password) > 0 do
     if String.starts_with?(hashed_password, "$pbkdf2") do
       Pbkdf2.verify_pass(password, hashed_password)
     else
-
       hashed_password == password
     end
   end

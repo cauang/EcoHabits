@@ -7,10 +7,13 @@ if File.exists?(".env") do
     case String.split(line, "=", parts: 2) do
       [key, value] ->
         key = String.trim(key)
+
         unless String.starts_with?(key, "#") or key == "" do
           System.put_env(key, String.trim(value))
         end
-      _ -> :ok
+
+      _ ->
+        :ok
     end
   end)
 end

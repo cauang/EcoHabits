@@ -1,5 +1,4 @@
 defmodule Ecohabits.Habitos do
-
   import Ecto.Query, warn: false
   require Logger
   alias Ecohabits.Repo
@@ -18,7 +17,9 @@ defmodule Ecohabits.Habitos do
 
     query =
       if categoria_id = criteria[:categoria_id] do
-        if categoria_id == "all", do: query, else: where(query, [h], h.categoria_id == ^categoria_id)
+        if categoria_id == "all",
+          do: query,
+          else: where(query, [h], h.categoria_id == ^categoria_id)
       else
         query
       end
@@ -28,12 +29,14 @@ defmodule Ecohabits.Habitos do
         busca_like = "%#{busca}%"
         where(query, [h], ilike(h.nome, ^busca_like) or ilike(h.descricao, ^busca_like))
       else
-        query 
+        query
       end
 
     usuario_id = criteria[:usuario_id] || 1
     hoje = Date.utc_today()
-    registros_hoje_query = from r in RegistroHabito, where: r.usuario_id == ^usuario_id and r.data_realizacao == ^hoje
+
+    registros_hoje_query =
+      from r in RegistroHabito, where: r.usuario_id == ^usuario_id and r.data_realizacao == ^hoje
 
     query
     |> preload([:categoria, registros: ^registros_hoje_query])
@@ -149,9 +152,10 @@ defmodule Ecohabits.Habitos do
           points: sum(h.pontuacao)
         }
 
-    Repo.all(query)    |> Enum.with_index(1)
-    |> Enum.map(fn {contributor, rank} -> Map.put(contributor, :rank, rank) end)  end
-
+    Repo.all(query)
+    |> Enum.with_index(1)
+    |> Enum.map(fn {contributor, rank} -> Map.put(contributor, :rank, rank) end)
+  end
 
   def community_stats do
     today = Date.utc_today()
@@ -269,13 +273,21 @@ defmodule Ecohabits.Habitos do
     from(r in RegistroHabito,
       join: h in Habito,
       on: r.habito_id == h.id,
-      where: r.usuario_id == ^usuario_id and r.data_realizacao >= ^start_date and r.data_realizacao <= ^end_date,
+      where:
+        r.usuario_id == ^usuario_id and r.data_realizacao >= ^start_date and
+          r.data_realizacao <= ^end_date,
       select: coalesce(sum(h.pontuacao), 0)
     )
     |> Repo.one()
   end
 
-  defp build_feed_item(%{user_name: user_name, habit: habit, category: category, points: points, created_at: created_at}) do
+  defp build_feed_item(%{
+         user_name: user_name,
+         habit: habit,
+         category: category,
+         points: points,
+         created_at: created_at
+       }) do
     %{
       user: user_name,
       avatar: initials(user_name),
@@ -352,15 +364,19 @@ defmodule Ecohabits.Habitos do
   end
 
   def fazer_checkin(habito_id, usuario_id) do
-    Logger.debug("[Habitos] fazer_checkin called for habito_id=#{inspect(habito_id)} usuario_id=#{inspect(usuario_id)}")
+    Logger.debug(
+      "[Habitos] fazer_checkin called for habito_id=#{inspect(habito_id)} usuario_id=#{inspect(usuario_id)}"
+    )
+
     habito = get_habito!(habito_id)
     hoje = Date.utc_today()
 
-    changeset = RegistroHabito.changeset(%RegistroHabito{}, %{
-      habito_id: habito_id,
-      usuario_id: usuario_id,
-      data_realizacao: hoje
-    })
+    changeset =
+      RegistroHabito.changeset(%RegistroHabito{}, %{
+        habito_id: habito_id,
+        usuario_id: usuario_id,
+        data_realizacao: hoje
+      })
 
     case Repo.insert(changeset) do
       {:ok, registro} ->
@@ -382,7 +398,9 @@ defmodule Ecohabits.Habitos do
     from(r in RegistroHabito,
       join: h in Habito,
       on: r.habito_id == h.id,
-      where: r.usuario_id == ^usuario_id and r.data_realizacao >= ^inicio_semana and r.data_realizacao <= ^fim_semana,
+      where:
+        r.usuario_id == ^usuario_id and r.data_realizacao >= ^inicio_semana and
+          r.data_realizacao <= ^fim_semana,
       select: coalesce(sum(h.pontuacao), 0)
     )
     |> Repo.one()
@@ -393,8 +411,8 @@ defmodule Ecohabits.Habitos do
     inicio_semana = Date.beginning_of_week(hoje)
     fim_semana = Date.end_of_week(hoje)
 
-    pontuacao_existente = Repo.get_by(PontuacaoSemanal, usuario_id: usuario_id, inicio_semana: inicio_semana)
-
+    pontuacao_existente =
+      Repo.get_by(PontuacaoSemanal, usuario_id: usuario_id, inicio_semana: inicio_semana)
 
     if pontuacao_existente do
       pontuacao_existente

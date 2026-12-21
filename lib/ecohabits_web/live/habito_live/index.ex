@@ -9,6 +9,7 @@ defmodule EcohabitsWeb.HabitoLive.Index do
   def mount(_params, _session, socket) do
     usuario_id = socket.assigns.current_scope.user.id
     changeset = Habitos.change_habito(%Habito{})
+
     socket =
       socket
       |> stream(:habitos, [])
@@ -22,6 +23,7 @@ defmodule EcohabitsWeb.HabitoLive.Index do
       |> assign(:habitos_checados_hoje, Habitos.list_habitos_checados_hoje(usuario_id))
       |> assign(:active_nav, "habitos")
       |> fetch_habitos()
+
     {:ok, socket}
   end
 
@@ -31,6 +33,7 @@ defmodule EcohabitsWeb.HabitoLive.Index do
       busca: socket.assigns.busca,
       usuario_id: socket.assigns.current_scope.user.id
     }
+
     habitos = Habitos.list_habitos(criteria)
 
     assign(socket, :habitos, habitos)
@@ -50,6 +53,7 @@ defmodule EcohabitsWeb.HabitoLive.Index do
 
   defp apply_action(socket, :edit, %{"id" => id}) do
     habito = Habitos.get_habito!(id)
+
     socket
     |> assign(:page_title, "Editar Hábito")
     |> assign(:habito_editando, habito)
@@ -82,7 +86,9 @@ defmodule EcohabitsWeb.HabitoLive.Index do
   def handle_event("checkin", %{"id" => id}, socket) do
     usuario_id = socket.assigns.current_scope.user.id
 
-    Logger.debug("[HabitoLive] checkin event received, id=#{inspect(id)}, usuario_id=#{inspect(usuario_id)}")
+    Logger.debug(
+      "[HabitoLive] checkin event received, id=#{inspect(id)}, usuario_id=#{inspect(usuario_id)}"
+    )
 
     id_int =
       case id do
@@ -97,6 +103,7 @@ defmodule EcohabitsWeb.HabitoLive.Index do
     case Habitos.fazer_checkin(id_int, usuario_id) do
       {:ok, _registro} ->
         Logger.debug("[HabitoLive] checkin succeeded for habito_id=#{id_int} user=#{usuario_id}")
+
         Phoenix.PubSub.broadcast(
           Ecohabits.PubSub,
           "checkins:feed",
@@ -136,6 +143,7 @@ defmodule EcohabitsWeb.HabitoLive.Index do
       habit_params
       |> Map.put("usuario_id", socket.assigns.current_scope.user.id)
       |> Map.update("pontuacao", "0", fn p -> if p == "", do: "0", else: p end)
+
     resultado =
       if socket.assigns.habito_editando do
         Habitos.update_habito(socket.assigns.habito_editando, habit_params)
@@ -145,12 +153,17 @@ defmodule EcohabitsWeb.HabitoLive.Index do
 
     case resultado do
       {:ok, _habit} ->
-        mensagem = if socket.assigns.habito_editando, do: "Hábito atualizado com sucesso.", else: "Hábito criado com sucesso."
+        mensagem =
+          if socket.assigns.habito_editando,
+            do: "Hábito atualizado com sucesso.",
+            else: "Hábito criado com sucesso."
+
         {:noreply,
          socket
          |> put_flash(:info, mensagem)
          |> fetch_habitos()
          |> push_patch(to: ~p"/habitos")}
+
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, form: to_form(Map.put(changeset, :action, :insert)))}
     end
@@ -174,6 +187,7 @@ defmodule EcohabitsWeb.HabitoLive.Index do
            |> assign(:habito_excluir, nil)
            |> put_flash(:info, "Hábito \"#{habito.nome}\" excluído com sucesso.")
            |> fetch_habitos()}
+
         {:error, _} ->
           {:noreply, put_flash(socket, :error, "Não foi possível excluir o hábito.")}
       end
@@ -197,14 +211,22 @@ defmodule EcohabitsWeb.HabitoLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} pontuacao_semanal={@pontuacao_semanal} active_nav={@active_nav}>
+    <Layouts.app
+      flash={@flash}
+      current_scope={@current_scope}
+      pontuacao_semanal={@pontuacao_semanal}
+      active_nav={@active_nav}
+    >
       <div class="space-y-6">
         <div class="flex items-center justify-between">
           <div>
             <h1 class="text-3xl text-gray-800">Meus Hábitos</h1>
             <p class="text-gray-600 mt-1">Gerencie e pratique seus hábitos sustentáveis</p>
           </div>
-          <.link patch={~p"/habitos/novo"} class="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-6 py-3 rounded-lg hover:from-emerald-600 hover:to-teal-700 transition-all shadow-md hover:shadow-lg">
+          <.link
+            patch={~p"/habitos/novo"}
+            class="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-6 py-3 rounded-lg hover:from-emerald-600 hover:to-teal-700 transition-all shadow-md hover:shadow-lg"
+          >
             <.icon name="hero-plus-solid" class="w-5 h-5" /> Novo Hábito
           </.link>
         </div>
@@ -212,26 +234,82 @@ defmodule EcohabitsWeb.HabitoLive.Index do
         <div class="bg-white rounded-2xl shadow-lg p-6">
           <form phx-change="buscar" class="flex items-center gap-4 mb-4" onsubmit="return false;">
             <.icon name="hero-magnifying-glass" class="w-5 h-5 text-gray-400" />
-            <input type="text" id="busca-input" name="busca" value={@busca} phx-debounce="300" placeholder="Buscar hábitos..." class="flex-1 outline-none text-gray-700 bg-transparent" />
+            <input
+              type="text"
+              id="busca-input"
+              name="busca"
+              value={@busca}
+              phx-debounce="300"
+              placeholder="Buscar hábitos..."
+              class="flex-1 outline-none text-gray-700 bg-transparent"
+            />
           </form>
 
           <div class="flex items-center gap-3 overflow-x-auto pb-2">
-            <button phx-click="filtrar_categoria" phx-value-id="all" class={["flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all", @filtro_categoria == "all" && "bg-emerald-100 text-emerald-700 shadow-sm", @filtro_categoria != "all" && "bg-gray-100 text-gray-600 hover:bg-gray-200"]}>
+            <button
+              phx-click="filtrar_categoria"
+              phx-value-id="all"
+              class={[
+                "flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all",
+                @filtro_categoria == "all" && "bg-emerald-100 text-emerald-700 shadow-sm",
+                @filtro_categoria != "all" && "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              ]}
+            >
               <.icon name="hero-funnel" class="w-4 h-4" /> Todos
             </button>
-            <button phx-click="filtrar_categoria" phx-value-id="1" class={["flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all", @filtro_categoria == "1" && "bg-emerald-100 text-emerald-700 shadow-sm", @filtro_categoria != "1" && "bg-gray-100 text-gray-600 hover:bg-gray-200"]}>
+            <button
+              phx-click="filtrar_categoria"
+              phx-value-id="1"
+              class={[
+                "flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all",
+                @filtro_categoria == "1" && "bg-emerald-100 text-emerald-700 shadow-sm",
+                @filtro_categoria != "1" && "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              ]}
+            >
               <.icon name="hero-cake" class="w-4 h-4" /> Alimentação
             </button>
-            <button phx-click="filtrar_categoria" phx-value-id="2" class={["flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all", @filtro_categoria == "2" && "bg-emerald-100 text-emerald-700 shadow-sm", @filtro_categoria != "2" && "bg-gray-100 text-gray-600 hover:bg-gray-200"]}>
+            <button
+              phx-click="filtrar_categoria"
+              phx-value-id="2"
+              class={[
+                "flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all",
+                @filtro_categoria == "2" && "bg-emerald-100 text-emerald-700 shadow-sm",
+                @filtro_categoria != "2" && "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              ]}
+            >
               <.icon name="hero-truck" class="w-4 h-4" /> Transporte
             </button>
-            <button phx-click="filtrar_categoria" phx-value-id="3" class={["flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all", @filtro_categoria == "3" && "bg-emerald-100 text-emerald-700 shadow-sm", @filtro_categoria != "3" && "bg-gray-100 text-gray-600 hover:bg-gray-200"]}>
+            <button
+              phx-click="filtrar_categoria"
+              phx-value-id="3"
+              class={[
+                "flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all",
+                @filtro_categoria == "3" && "bg-emerald-100 text-emerald-700 shadow-sm",
+                @filtro_categoria != "3" && "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              ]}
+            >
               <.icon name="hero-bolt" class="w-4 h-4" /> Energia
             </button>
-            <button phx-click="filtrar_categoria" phx-value-id="4" class={["flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all", @filtro_categoria == "4" && "bg-emerald-100 text-emerald-700 shadow-sm", @filtro_categoria != "4" && "bg-gray-100 text-gray-600 hover:bg-gray-200"]}>
+            <button
+              phx-click="filtrar_categoria"
+              phx-value-id="4"
+              class={[
+                "flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all",
+                @filtro_categoria == "4" && "bg-emerald-100 text-emerald-700 shadow-sm",
+                @filtro_categoria != "4" && "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              ]}
+            >
               <.icon name="hero-beaker" class="w-4 h-4" /> Água
             </button>
-            <button phx-click="filtrar_categoria" phx-value-id="5" class={["flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all", @filtro_categoria == "5" && "bg-emerald-100 text-emerald-700 shadow-sm", @filtro_categoria != "5" && "bg-gray-100 text-gray-600 hover:bg-gray-200"]}>
+            <button
+              phx-click="filtrar_categoria"
+              phx-value-id="5"
+              class={[
+                "flex items-center gap-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all",
+                @filtro_categoria == "5" && "bg-emerald-100 text-emerald-700 shadow-sm",
+                @filtro_categoria != "5" && "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              ]}
+            >
               <.icon name="hero-arrow-path-rounded-square" class="w-4 h-4" /> Resíduos
             </button>
           </div>
@@ -246,12 +324,17 @@ defmodule EcohabitsWeb.HabitoLive.Index do
               <div class={[
                 "h-2 bg-gradient-to-r",
                 border_gradient_categoria(habito.categoria_id)
-              ]}></div>
+              ]}>
+              </div>
               <div class="p-6">
                 <div class="flex items-start justify-between mb-3">
                   <h3 class="text-lg text-gray-800 flex-1">{habito.nome}</h3>
                   <div class="flex items-center gap-1">
-                    <.link patch={~p"/habitos/#{habito.id}/editar"} id={"editar-#{habito.id}"} class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                    <.link
+                      patch={~p"/habitos/#{habito.id}/editar"}
+                      id={"editar-#{habito.id}"}
+                      class="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                    >
                       <.icon name="hero-pencil" class="w-4 h-4 text-gray-500" />
                     </.link>
                     <button
@@ -268,7 +351,9 @@ defmodule EcohabitsWeb.HabitoLive.Index do
                 <p class="text-sm text-gray-600 mb-4">{habito.descricao}</p>
                 <div class="flex items-center gap-2 mb-4">
                   <span class="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded-full">
-                    {if Ecto.assoc_loaded?(habito.categoria) && habito.categoria, do: habito.categoria.nome, else: "Outros"}
+                    {if Ecto.assoc_loaded?(habito.categoria) && habito.categoria,
+                      do: habito.categoria.nome,
+                      else: "Outros"}
                   </span>
                   <div class="flex items-center gap-1 text-emerald-600">
                     <.icon name="hero-trophy" class="w-4 h-4" />
@@ -281,7 +366,11 @@ defmodule EcohabitsWeb.HabitoLive.Index do
                     <.icon name="hero-check" class="w-5 h-5 inline-block mr-2" /> Realizado Hoje
                   </div>
                 <% else %>
-                  <button phx-click="checkin" phx-value-id={habito.id} class="w-full py-3 rounded-lg transition-all bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700 shadow-md hover:shadow-lg">
+                  <button
+                    phx-click="checkin"
+                    phx-value-id={habito.id}
+                    class="w-full py-3 rounded-lg transition-all bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700 shadow-md hover:shadow-lg"
+                  >
                     Fazer check-in
                   </button>
                 <% end %>
@@ -291,7 +380,11 @@ defmodule EcohabitsWeb.HabitoLive.Index do
         </div>
 
         <%!-- Modal de criação / edição --%>
-        <div :if={@live_action in [:new, :edit]} class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden bg-black/50 p-4" id="habit-modal">
+        <div
+          :if={@live_action in [:new, :edit]}
+          class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden bg-black/50 p-4"
+          id="habit-modal"
+        >
           <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 relative z-10">
             <h2 class="text-2xl text-gray-800 mb-6">
               {if @live_action == :edit, do: "Editar Hábito", else: "Novo Hábito Sustentável"}
@@ -302,68 +395,127 @@ defmodule EcohabitsWeb.HabitoLive.Index do
                 <div class="font-semibold mb-2">Corrija os erros abaixo:</div>
                 <ul class="list-disc list-inside space-y-1">
                   <%= for {field, {message, opts}} <- @form.errors do %>
-                    <li><strong><%= Phoenix.Naming.humanize(field) %>:</strong> <%= translate_error({message, opts}) %></li>
+                    <li>
+                      <strong>{Phoenix.Naming.humanize(field)}:</strong> {translate_error(
+                        {message, opts}
+                      )}
+                    </li>
                   <% end %>
                 </ul>
               </div>
             <% end %>
 
-            <.form for={@form} id="habito-form" phx-submit="save" action={~p"/habitos/novo"} method="post" class="space-y-4">
+            <.form
+              for={@form}
+              id="habito-form"
+              phx-submit="save"
+              action={~p"/habitos/novo"}
+              method="post"
+              class="space-y-4"
+            >
               <div>
                 <label class="block text-sm text-gray-700 mb-2">Nome do hábito</label>
-                <.input field={@form[:nome]} type="text" placeholder="Ex: Separar lixo reciclável" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-800" />
+                <.input
+                  field={@form[:nome]}
+                  type="text"
+                  placeholder="Ex: Separar lixo reciclável"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-800"
+                />
               </div>
 
               <div>
                 <label class="block text-sm text-gray-700 mb-2">Descrição</label>
-                <.input field={@form[:descricao]} type="textarea" placeholder="Descreva o hábito..." rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-800" />
+                <.input
+                  field={@form[:descricao]}
+                  type="textarea"
+                  placeholder="Descreva o hábito..."
+                  rows="3"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-800"
+                />
               </div>
 
               <div>
                 <label class="block text-sm text-gray-700 mb-2">Categoria</label>
-                <.input field={@form[:categoria_id]} type="select" options={Enum.map(@categorias, &{&1.nome, &1.id})} class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-800" />
+                <.input
+                  field={@form[:categoria_id]}
+                  type="select"
+                  options={Enum.map(@categorias, &{&1.nome, &1.id})}
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-800"
+                />
               </div>
 
               <div>
                 <label class="block text-sm text-gray-700 mb-2">Pontuação</label>
-                <.input field={@form[:pontuacao]} type="number" placeholder="10" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-800" />
+                <.input
+                  field={@form[:pontuacao]}
+                  type="number"
+                  placeholder="10"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-gray-800"
+                />
               </div>
 
               <div class="flex gap-3 mt-6">
-                <.link patch={~p"/habitos"} class="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-center">
+                <.link
+                  patch={~p"/habitos"}
+                  class="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-center"
+                >
                   Cancelar
                 </.link>
-                <button type="submit" id="habito-submit" class="flex-1 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-lg hover:from-emerald-600 hover:to-teal-700 transition-all shadow-md">
+                <button
+                  type="submit"
+                  id="habito-submit"
+                  class="flex-1 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-lg hover:from-emerald-600 hover:to-teal-700 transition-all shadow-md"
+                >
                   {if @live_action == :edit, do: "Salvar alterações", else: "Criar Hábito"}
                 </button>
               </div>
             </.form>
           </div>
-          <div class="absolute inset-0 transition-opacity bg-black/50" aria-hidden="true" phx-click={JS.patch(~p"/habitos")}></div>
+          <div
+            class="absolute inset-0 transition-opacity bg-black/50"
+            aria-hidden="true"
+            phx-click={JS.patch(~p"/habitos")}
+          >
+          </div>
         </div>
 
         <%!-- Modal de Exclusão --%>
-        <div :if={@habito_excluir} class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden bg-black/50 p-4" id="delete-modal">
+        <div
+          :if={@habito_excluir}
+          class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden bg-black/50 p-4"
+          id="delete-modal"
+        >
           <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-8 relative z-10 text-center">
             <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-6">
               <.icon name="hero-exclamation-triangle" class="h-8 w-8 text-red-600" />
             </div>
             <h2 class="text-2xl text-gray-800 mb-2 font-semibold">Excluir Hábito?</h2>
             <p class="text-gray-600 mb-8">
-              Tem certeza que deseja excluir permanentemente o hábito <strong>{ @habito_excluir.nome }</strong>?<br/>
+              Tem certeza que deseja excluir permanentemente o hábito <strong>{ @habito_excluir.nome }</strong>?<br />
               Essa ação não pode ser desfeita e os check-ins serão perdidos.
             </p>
 
             <div class="flex gap-3">
-              <button phx-click="cancelar_exclusao" class="flex-1 px-6 py-3 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">
+              <button
+                phx-click="cancelar_exclusao"
+                class="flex-1 px-6 py-3 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
+              >
                 Cancelar
               </button>
-              <button phx-click="deletar" class="flex-1 px-6 py-3 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 transition-all shadow-md">
+              <button
+                phx-click="deletar"
+                class="flex-1 px-6 py-3 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 transition-all shadow-md"
+              >
                 Sim, excluir
               </button>
             </div>
           </div>
-          <div class="absolute inset-0 transition-opacity bg-black/50" aria-hidden="true" phx-click="cancelar_exclusao"></div>
+          <div
+            class="absolute inset-0 transition-opacity bg-black/50"
+            aria-hidden="true"
+            phx-click="cancelar_exclusao"
+          >
+          </div>
         </div>
       </div>
     </Layouts.app>

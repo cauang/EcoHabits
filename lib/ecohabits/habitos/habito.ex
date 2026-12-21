@@ -19,7 +19,13 @@ defmodule Ecohabits.Habitos.Habito do
     habito
     |> cast(attrs, [:nome, :descricao, :categoria_id, :pontuacao, :usuario_id])
     |> validate_required([:nome, :descricao, :categoria_id, :usuario_id])
-    |> foreign_key_constraint(:usuario_id, name: :fk_habitos_usuario, message: "O usuário informado não existe no banco de dados. Cadastre um usuário primeiro.")
-    |> foreign_key_constraint(:categoria_id, name: :fk_habitos_categoria, message: "Categoria inválida.")
+    |> foreign_key_constraint(:usuario_id,
+      name: :fk_habitos_usuario,
+      message: "O usuário informado não existe no banco de dados. Cadastre um usuário primeiro."
+    )
+    |> foreign_key_constraint(:categoria_id,
+      name: :fk_habitos_categoria,
+      message: "Categoria inválida."
+    )
   end
 end

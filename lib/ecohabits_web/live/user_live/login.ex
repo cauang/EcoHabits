@@ -16,7 +16,6 @@ defmodule EcohabitsWeb.UserLive.Login do
           <p class="text-emerald-100">Hábitos sustentáveis, impacto real</p>
         </div>
 
-
         <div class="bg-white rounded-2xl shadow-2xl p-8">
           <h2 class="text-2xl text-gray-800 mb-6">Entrar na sua conta</h2>
 
@@ -30,11 +29,13 @@ defmodule EcohabitsWeb.UserLive.Login do
             phx-trigger-action={@trigger_submit}
             class="space-y-5"
           >
-
             <div>
               <label class="block text-sm text-gray-700 mb-2">E-mail</label>
               <div class="relative">
-                <.icon name="hero-envelope-solid" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <.icon
+                  name="hero-envelope-solid"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
+                />
                 <input
                   type="email"
                   name={f[:email].name}
@@ -46,11 +47,13 @@ defmodule EcohabitsWeb.UserLive.Login do
               </div>
             </div>
 
-
             <div>
               <label class="block text-sm text-gray-700 mb-2">Senha</label>
               <div class="relative">
-                <.icon name="hero-lock-closed-solid" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <.icon
+                  name="hero-lock-closed-solid"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
+                />
                 <input
                   type="password"
                   name={f[:password].name}
@@ -62,15 +65,10 @@ defmodule EcohabitsWeb.UserLive.Login do
               </div>
             </div>
 
-
-
-            <button
-              class="block w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white py-3 rounded-lg hover:from-emerald-600 hover:to-teal-700 transition-all shadow-md hover:shadow-lg text-center"
-            >
+            <button class="block w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white py-3 rounded-lg hover:from-emerald-600 hover:to-teal-700 transition-all shadow-md hover:shadow-lg text-center">
               Entrar
             </button>
           </.form>
-
 
           <div class="mt-6 text-center">
             <p class="text-gray-600">

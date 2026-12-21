@@ -57,6 +57,7 @@ if config_env() == :prod do
     timeout: String.to_integer(System.get_env("DB_TIMEOUT") || "15000"),
     socket_options: maybe_ipv6
   ]
+
   repo_opts = if(supabase_in_use, do: [prepare: :unnamed] ++ repo_opts, else: repo_opts)
 
   config :ecohabits, Ecohabits.Repo, repo_opts
