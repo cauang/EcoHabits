@@ -3,34 +3,35 @@ defmodule EcohabitsWeb.FeedLive do
 
   alias Ecohabits.Habitos
 
+  @itens_por_pagina 8
+
   @impl true
   def mount(_params, _session, socket) do
-    if connected?(socket) do
-      Phoenix.PubSub.subscribe(Ecohabits.PubSub, "checkins:feed")
-    end
+    if connected?(socket), do: Habitos.subscribe_feed()
 
-    stats = Habitos.community_stats()
-    feed = Habitos.list_recent_feed()
-    top = Habitos.top_contributors()
-
-    socket =
-      socket
-      |> assign(:page_title, "Feed da Comunidade")
-      |> assign(:active_nav, "comunidade")
-      |> assign(:stats, stats)
-      |> assign(:feed_items, feed)
-      |> assign(:top_contributors, top)
-
-    {:ok, socket}
+    {:ok,
+     socket
+     |> assign(:page_title, "Feed da Comunidade")
+     |> assign(:active_nav, "comunidade")
+     |> assign(:limite, @itens_por_pagina)
+     |> carregar_feed()}
   end
 
   @impl true
-  def handle_info({:new_checkin, _habito, _user}, socket) do
-    {:noreply,
-     socket
-     |> assign(:feed_items, Habitos.list_recent_feed())
-     |> assign(:stats, Habitos.community_stats())
-     |> assign(:top_contributors, Habitos.top_contributors())}
+  def handle_event("carregar_mais", _params, socket) do
+    {:noreply, socket |> update(:limite, &(&1 + @itens_por_pagina)) |> carregar_feed()}
+  end
+
+  @impl true
+  def handle_info({:new_checkin, _registro_id}, socket) do
+    {:noreply, carregar_feed(socket)}
+  end
+
+  defp carregar_feed(socket) do
+    socket
+    |> assign(:stats, Habitos.community_stats())
+    |> assign(:feed_items, Habitos.list_recent_feed(socket.assigns.limite))
+    |> assign(:top_contributors, Habitos.top_contributors())
   end
 
   @impl true
@@ -102,7 +103,10 @@ defmodule EcohabitsWeb.FeedLive do
 
             <div class="space-y-3">
               <%= for item <- @feed_items do %>
-                <div class="bg-white rounded-xl shadow-md p-5 hover:shadow-lg transition-shadow">
+                <div
+                  id={"feed-#{item.id}"}
+                  class="bg-white rounded-xl shadow-md p-5 hover:shadow-lg transition-shadow"
+                >
                   <div class="flex items-start gap-4">
                     <div class={"w-12 h-12 rounded-full flex items-center justify-center text-white text-sm bg-gradient-to-br " <> color_class(item.color)}>
                       {item.avatar}
@@ -121,7 +125,7 @@ defmodule EcohabitsWeb.FeedLive do
                       </div>
 
                       <div class="flex items-center gap-2 mb-2">
-                        <.icon name="hero-leaf" class="w-4 h-4 text-emerald-600" />
+                        <.icon name="hero-sparkles" class="w-4 h-4 text-emerald-600" />
                         <span class="text-gray-700">{item.habit}</span>
                       </div>
 
@@ -131,7 +135,7 @@ defmodule EcohabitsWeb.FeedLive do
                         </span>
                         <div class="flex items-center gap-1 text-amber-600">
                           <.icon name="hero-fire" class="w-4 h-4" />
-                          <span>{item.streak} dias</span>
+                          <span>{dias(item.streak)}</span>
                         </div>
                       </div>
                     </div>
@@ -140,7 +144,12 @@ defmodule EcohabitsWeb.FeedLive do
               <% end %>
             </div>
 
-            <button class="w-full py-3 border-2 border-dashed border-gray-300 text-gray-600 rounded-xl hover:border-emerald-400 hover:text-emerald-600 transition-colors">
+            <button
+              :if={@stats.total_checkins > @limite}
+              id="carregar-mais"
+              phx-click="carregar_mais"
+              class="w-full py-3 border-2 border-dashed border-gray-300 text-gray-600 rounded-xl hover:border-emerald-400 hover:text-emerald-600 transition-colors"
+            >
               Carregar mais atividades
             </button>
           </div>
@@ -148,18 +157,21 @@ defmodule EcohabitsWeb.FeedLive do
           <div class="space-y-6">
             <div class="bg-white rounded-2xl shadow-lg p-6">
               <div class="flex items-center gap-2 mb-6">
-                <.icon name="hero-trending-up" class="w-5 h-5 text-emerald-600" />
+                <.icon name="hero-arrow-trending-up" class="w-5 h-5 text-emerald-600" />
                 <h3 class="text-lg text-gray-800">Top Contribuidores</h3>
               </div>
 
               <div class="space-y-4">
                 <%= for contributor <- @top_contributors do %>
-                  <div class="flex items-center gap-3 p-3 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg transition-colors">
+                  <div
+                    id={"contribuidor-#{contributor.rank}"}
+                    class="flex items-center gap-3 p-3 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg transition-colors"
+                  >
                     <div class={"w-8 h-8 rounded-full flex items-center justify-center text-sm " <> rank_class(contributor.rank)}>
                       {contributor.rank}
                     </div>
                     <div class="w-10 h-10 bg-gradient-to-br from-emerald-400 to-teal-600 rounded-full flex items-center justify-center text-white text-sm">
-                      {initials(contributor.name)}
+                      {contributor.avatar}
                     </div>
                     <div class="flex-1 min-w-0">
                       <div class="text-sm text-gray-800 truncate">{contributor.name}</div>
@@ -175,17 +187,8 @@ defmodule EcohabitsWeb.FeedLive do
               <div class="space-y-4">
                 <div>
                   <div class="text-sm opacity-90 mb-1">Esta Semana</div>
-                  <div class="text-2xl">5.2 toneladas</div>
-                  <div class="text-sm opacity-80">CO₂ evitado</div>
-                </div>
-                <div class="h-px bg-white/20"></div>
-                <div>
-                  <div class="text-sm opacity-90 mb-1">Equivalente a</div>
-                  <div class="space-y-1 text-sm">
-                    <div>🌳 260 árvores plantadas</div>
-                    <div>🚗 21.000 km não percorridos</div>
-                    <div>💧 850.000 litros de água economizados</div>
-                  </div>
+                  <div class="text-2xl">{@stats.co2_reduced_week}kg</div>
+                  <div class="text-sm opacity-80">CO₂ evitado (estimativa)</div>
                 </div>
               </div>
             </div>
@@ -198,7 +201,6 @@ defmodule EcohabitsWeb.FeedLive do
 
   defp color_class("emerald"), do: "from-emerald-400 to-emerald-600"
   defp color_class("blue"), do: "from-blue-400 to-blue-600"
-  defp color_class("green"), do: "from-green-400 to-green-600"
   defp color_class("orange"), do: "from-orange-400 to-orange-600"
   defp color_class("cyan"), do: "from-cyan-400 to-cyan-600"
   defp color_class(_), do: "from-yellow-400 to-yellow-600"
@@ -207,12 +209,4 @@ defmodule EcohabitsWeb.FeedLive do
   defp rank_class(2), do: "bg-gradient-to-br from-gray-300 to-gray-500 text-white"
   defp rank_class(3), do: "bg-gradient-to-br from-orange-400 to-orange-600 text-white"
   defp rank_class(_), do: "bg-emerald-200 text-emerald-700"
-
-  defp initials(name) when is_binary(name) do
-    name
-    |> String.split()
-    |> Enum.map(&String.first/1)
-    |> Enum.take(2)
-    |> Enum.join("")
-  end
 end

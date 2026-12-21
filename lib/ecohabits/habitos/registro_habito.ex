@@ -11,9 +11,9 @@ defmodule Ecohabits.Habitos.RegistroHabito do
   end
 
   @doc false
-  def changeset(registro, attrs) do
+  def changeset(registro) do
     registro
-    |> cast(attrs, [:data_realizacao, :habito_id, :usuario_id])
+    |> change()
     |> validate_required([:data_realizacao, :habito_id, :usuario_id])
     |> foreign_key_constraint(:habito_id, name: :fk_registros_habito)
     |> foreign_key_constraint(:usuario_id, name: :fk_registros_usuario)

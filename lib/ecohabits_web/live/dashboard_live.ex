@@ -13,7 +13,6 @@ defmodule EcohabitsWeb.DashboardLive do
       |> assign(:page_title, "Dashboard")
       |> assign(:active_nav, "dashboard")
       |> assign(:stats, stats)
-      |> assign(:recent_checkins, stats.recent_checkins)
 
     {:ok, socket}
   end
@@ -43,9 +42,9 @@ defmodule EcohabitsWeb.DashboardLive do
               <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
                 <.icon name="hero-trophy" class="w-7 h-7" />
               </div>
-              <.icon name="hero-trending-up" class="w-5 h-5 opacity-80" />
+              <.icon name="hero-arrow-trending-up" class="w-5 h-5 opacity-80" />
             </div>
-            <div class="text-3xl mb-1">{@stats.total_points}</div>
+            <div id="pontos-totais" class="text-3xl mb-1">{@stats.total_points}</div>
             <div class="text-emerald-100 text-sm">Pontos Totais</div>
           </div>
 
@@ -54,9 +53,10 @@ defmodule EcohabitsWeb.DashboardLive do
               <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
                 <.icon name="hero-fire" class="w-7 h-7 text-amber-600" />
               </div>
-              <span class="text-amber-600 text-sm">+2 esta semana</span>
             </div>
-            <div class="text-3xl text-gray-800 mb-1">{@stats.current_streak}</div>
+            <div id="sequencia-atual" class="text-3xl text-gray-800 mb-1">
+              {@stats.current_streak}
+            </div>
             <div class="text-gray-600 text-sm">Sequência Atual</div>
           </div>
 
@@ -65,9 +65,8 @@ defmodule EcohabitsWeb.DashboardLive do
               <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
                 <.icon name="hero-fire" class="w-7 h-7 text-blue-600" />
               </div>
-              <span class="text-blue-600 text-sm">{safe_percent(@stats.monthly_checkins, 143)}%</span>
             </div>
-            <div class="text-3xl text-gray-800 mb-1">{@stats.monthly_checkins || 0}/143</div>
+            <div id="checkins-mes" class="text-3xl text-gray-800 mb-1">{@stats.monthly_checkins}</div>
             <div class="text-gray-600 text-sm">Check-ins este mês</div>
           </div>
 
@@ -76,9 +75,9 @@ defmodule EcohabitsWeb.DashboardLive do
               <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
                 <.icon name="hero-calendar-days" class="w-7 h-7 text-purple-600" />
               </div>
-              <span class="text-purple-600 text-sm">Nível 8</span>
+              <span class="text-purple-600 text-sm">este mês</span>
             </div>
-            <div class="text-3xl text-gray-800 mb-1">{@stats.active_days}</div>
+            <div id="dias-ativos" class="text-3xl text-gray-800 mb-1">{@stats.active_days}</div>
             <div class="text-gray-600 text-sm">Dias Ativos</div>
           </div>
         </section>
@@ -86,10 +85,24 @@ defmodule EcohabitsWeb.DashboardLive do
         <section class="grid lg:grid-cols-2 gap-6">
           <div class="bg-white rounded-2xl shadow-lg p-6">
             <div class="flex items-center justify-between mb-6">
-              <h3 class="text-xl text-gray-800">Pontos Esta Semana</h3>
-              <div class="flex items-center gap-2 text-emerald-600">
-                <.icon name="hero-trending-up" class="w-5 h-5" />
-                <span class="text-sm">+15% vs. semana passada</span>
+              <h3 class="text-xl text-gray-800">Pontos nos Últimos 7 Dias</h3>
+              <div
+                :if={@stats.weekly_change}
+                id="variacao-semanal"
+                class="flex items-center gap-2 text-emerald-600"
+              >
+                <.icon
+                  name={
+                    if(@stats.weekly_change < 0,
+                      do: "hero-arrow-trending-down",
+                      else: "hero-arrow-trending-up"
+                    )
+                  }
+                  class="w-5 h-5"
+                />
+                <span class="text-sm">
+                  {format_change(@stats.weekly_change)} vs. 7 dias anteriores
+                </span>
               </div>
             </div>
 
@@ -147,11 +160,14 @@ defmodule EcohabitsWeb.DashboardLive do
           </div>
 
           <div class="space-y-3">
-            <%= if Enum.empty?(@recent_checkins) do %>
+            <%= if Enum.empty?(@stats.recent_checkins) do %>
               <div class="text-sm text-gray-500">Nenhum check-in recente.</div>
             <% else %>
-              <%= for registro <- @recent_checkins do %>
-                <div class="flex flex-col gap-4 p-4 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl hover:from-emerald-100 hover:to-teal-100 transition-colors lg:flex-row lg:items-center lg:justify-between">
+              <%= for registro <- @stats.recent_checkins do %>
+                <div
+                  id={"checkin-#{registro.id}"}
+                  class="flex flex-col gap-4 p-4 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl hover:from-emerald-100 hover:to-teal-100 transition-colors lg:flex-row lg:items-center lg:justify-between"
+                >
                   <div class="flex items-center gap-4">
                     <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm">
                       <.icon name={category_icon(registro.category)} class="w-6 h-6 text-emerald-600" />
@@ -161,14 +177,14 @@ defmodule EcohabitsWeb.DashboardLive do
                       <div class="flex flex-wrap items-center gap-2 text-sm text-gray-600">
                         <span>{registro.category}</span>
                         <span>•</span>
-                        <span>{registro.date}</span>
+                        <span>{Calendar.strftime(registro.date, "%d/%m/%Y")}</span>
                       </div>
                     </div>
                   </div>
                   <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                     <div class="flex items-center gap-2 bg-amber-100 px-3 py-1 rounded-full">
                       <.icon name="hero-fire" class="w-4 h-4 text-amber-600" />
-                      <span class="text-sm text-amber-700">{registro.streak} dias</span>
+                      <span class="text-sm text-amber-700">{dias(registro.streak)}</span>
                     </div>
                     <div class="flex items-center gap-1 text-emerald-600 font-semibold">
                       <.icon name="hero-trophy" class="w-5 h-5" />
@@ -184,8 +200,8 @@ defmodule EcohabitsWeb.DashboardLive do
         <section class="bg-white rounded-2xl shadow-lg p-8">
           <h3 class="text-xl text-gray-800 mb-6">Metas da Semana</h3>
           <div class="space-y-4">
-            {goal_row("Completar 20 check-ins", @stats.monthly_checkins, 20)}
-            {goal_row("Atingir 500 pontos", @stats.total_points, 500)}
+            {goal_row("Completar 20 check-ins", @stats.weekly_checkins, 20)}
+            {goal_row("Atingir 500 pontos", @stats.weekly_points, 500)}
             {goal_row("Manter sequência de 14 dias", @stats.current_streak, 14)}
           </div>
         </section>
@@ -193,6 +209,9 @@ defmodule EcohabitsWeb.DashboardLive do
     </Layouts.app>
     """
   end
+
+  defp format_change(percentual) when percentual > 0, do: "+#{percentual}%"
+  defp format_change(percentual), do: "#{percentual}%"
 
   defp weekly_bar_width(points, weekly_data) do
     max_points = weekly_data |> Enum.map(& &1.points) |> Enum.max(fn -> 1 end)
@@ -232,37 +251,4 @@ defmodule EcohabitsWeb.DashboardLive do
   end
 
   defp safe_percent(_, _), do: 0
-
-  defp category_icon("Alimentação"), do: "hero-cake"
-  defp category_icon("Transporte"), do: "hero-truck"
-  defp category_icon("Energia"), do: "hero-bolt"
-  defp category_icon("Água"), do: "hero-beaker"
-  defp category_icon("Resíduos"), do: "hero-arrow-path-rounded-square"
-
-  defp category_icon(c) when is_binary(c) do
-    # Fallback normalizando caso venha sem acento ou minúsculo
-    normalized = String.downcase(c)
-
-    cond do
-      String.contains?(normalized, "alimenta") ->
-        "hero-cake"
-
-      String.contains?(normalized, "transport") ->
-        "hero-truck"
-
-      String.contains?(normalized, "energia") ->
-        "hero-bolt"
-
-      String.contains?(normalized, "agua") or String.contains?(normalized, "água") ->
-        "hero-beaker"
-
-      String.contains?(normalized, "residuos") or String.contains?(normalized, "resíduos") ->
-        "hero-arrow-path-rounded-square"
-
-      true ->
-        "hero-leaf"
-    end
-  end
-
-  defp category_icon(_), do: "hero-leaf"
 end
